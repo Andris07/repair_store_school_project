@@ -1239,37 +1239,270 @@ Ha nincs hiba, üres objektumot (`{}`) ad vissza.
 
 A szabályok felépítése kompatibilis lehet például a `vee-validate` validációs szabályaival is.
 
-### [auth.mjs](../fullstack/frontend/src/utils/auth.mjs)
+### [AuthStore.js](../fullstack/frontend/src/stores/AuthStore.js)
 
-Az autentikációs műveletekhez tartozó API-hívások helye. A bejelentkezési és regisztrációs oldalak ezt a modult használják a backenddel való kommunikációhoz.
+A `AuthStore` egy Pinia store, amely a bejelentkezett felhasználó adatait és az autentikációhoz szükséges tokent tárolja. Központi hozzáférést biztosít a felhasználó munkamenetéhez, szerepköréhez és bejelentkezési állapotához.
 
-Jelenleg a függvények előkészített helyőrzők, a tényleges backend-integráció itt valósítható meg.
+A `pinia-plugin-persistedstate` segítségével a `token` és a `user` értékeit a böngészőben is elmenti, így az oldal frissítése után a felhasználó munkamenete megmarad.
 
-**Működés:**
-- Sikeres kérés esetén a függvény visszaadja a backend válaszát.
-- Sikertelen kérés esetén egy érthető magyar hibaüzenetet tartalmazó `Error` objektumot dob.
-- A hibát a szülőoldal kezeli, majd továbbadja az űrlapnak megjelenítésre.
+**A store által tárolt adatok:**
 
-**Példa Axios használatára:**
+| Adat | Típus | Leírás |
+|---|---|---|
+| `token` | `string` | A backend által visszaadott autentikációs token. |
+| `user` | `object` vagy `null` | A bejelentkezett felhasználó adatai. |
+| `isLoggedIn` | `boolean` | Számított érték, amely akkor `true`, ha rendelkezésre áll token és felhasználói objektum is. |
+| `role` | `string` vagy `null` | A bejelentkezett felhasználó szerepköre. A `user.role` mezőből származik. |
+
+**Használat:**
+
 ```js
-import { api } from '@utils/http.mjs'
+import { useAuthStore } from '@stores/AuthStore.js';
 
-export async function login({ email, password, remember }) {
-  try {
-    const { data } = await api.post('/login', { email, password })
+const auth = useAuthStore();
 
-    // TODO: felhasználó/token tárolása (pl. Pinia segítségével)
-    return data
-  } catch (error) {
-    throw new Error(
-      error.response?.data?.message ?? 'Sikertelen bejelentkezés.'
-    )
-  }
+console.log(auth.isLoggedIn);
+console.log(auth.user);
+console.log(auth.role);
+```
+
+**A store függvényei:**
+
+| Függvény | Paraméterek | Leírás |
+|---|---|---|
+| `setSession(newToken, newUser)` | `newToken`, `newUser` | Beállítja az autentikációs tokent és a felhasználói adatokat, majd frissíti az Axios Authorization fejlécét. |
+| `clear()` | – | Törli a munkamenet adatait, vagyis a tokent és a felhasználói objektumot. |
+| `applyToken()` | – | Beállítja vagy törli az Axios alapértelmezett Authorization fejlécét az aktuális token alapján. |
+
+**A token kezelése:**
+
+A store az `applyToken()` függvény segítségével automatikusan szinkronban tartja az Axios példány Authorization fejlécét.
+
+```js
+// Ha van token:
+Authorization: Bearer <token>
+
+// Ha nincs token:
+// Az Authorization fejléc törlésre kerül.
+```
+
+Az `applyToken()` a store inicializálásakor is lefut, valamint a `persist` konfiguráció `afterHydrate` callbackje is meghívja a böngészőből visszatöltött adatok után.
+
+**Adatmegőrzés:**
+
+A store a `persist` beállítással kizárólag a `token` és `user` mezőket menti el.
+
+```js
+persist: {
+    pick: ['token', 'user'],
+    afterHydrate: (ctx) => ctx.store.applyToken()
 }
 ```
 
-**Jelszókezelés:**
-- A frontend a jelszót kizárólag HTTPS-kérés törzsében továbbítja.
-- A jelszó tárolását és hash-elését a backend végzi.
-- A frontend nem tárolja el a jelszót.
-- A backend által tárolt jelszó hash-elt formában (`passwordHash`) szerepel.
+A számított értékek (`isLoggedIn`, `role`) nem kerülnek külön mentésre, hanem a visszatöltött adatok alapján automatikusan újraszámolódnak.
+
+**Fontos tudnivalók:**
+
+- A store az alkalmazás teljes frontendjén elérhető, így bármely komponens hozzáférhet az aktuális felhasználó adataihoz.
+- A `setSession()` sikeres bejelentkezés után használatos.
+- A `clear()` kijelentkezéskor törli a kliensoldali munkamenetet.
+- Az Axios Authorization fejlécét a store automatikusan kezeli.
+- A böngészőben megőrzött token miatt az oldal frissítése nem eredményez automatikus kijelentkeztetést.
+- A `persist` működéséhez szükséges `pinia-plugin-persistedstate` plugin a `main.js` fájlban van regisztrálva.
+
+### [AuthGuard.mjs](../fullstack/frontend/src/router/guards/AuthGuard.mjs)
+
+Az `AuthGuard` egy Vue Router útvonalvédő, amely az alkalmazás útvonalainak elérését a felhasználó bejelentkezési állapota és szerepköre alapján szabályozza.
+
+A router konfigurációjában a `beforeEach` navigációs őrként használható, így minden útvonalváltás előtt ellenőrzi, hogy a felhasználó jogosult-e az adott oldal megnyitására.
+
+**Használat:**
+
+A `router/index.js` fájlban:
+
+```js
+import { authGuard } from './guards/AuthGuard.mjs';
+
+router.beforeEach(authGuard);
+```
+
+**Nyilvános útvonalak:**
+
+A `PUBLIC_ROUTES` tömb tartalmazza azokat az útvonalneveket, amelyek bejelentkezés nélkül is elérhetők:
+
+```js
+const PUBLIC_ROUTES = [
+    'login',
+    'register',
+    'not-found'
+];
+```
+
+Emellett a `meta.public === true` beállítással bármely útvonal nyilvánossá tehető.
+
+**Szerepkör alapú útvonalvédelem:**
+
+A `ROLE_PREFIXES` objektum határozza meg, hogy mely útvonalakhoz milyen szerepkör szükséges.
+
+```js
+const ROLE_PREFIXES = {
+    '/admin': 'admin',
+    '/worker': 'worker'
+};
+```
+
+| Útvonalprefix | Szükséges szerepkör |
+|---|---|
+| `/admin` | `admin` |
+| `/worker` | `worker` |
+
+A védelem az adott prefixhez tartozó teljes útvonalcsaládra érvényes. Például az `/admin` és az `/admin/users` útvonal is admin jogosultságot igényel.
+
+**A navigáció ellenőrzésének menete:**
+
+Az `authGuard(to)` függvény minden navigáció előtt az alábbi ellenőrzéseket végzi:
+
+1. **Bejelentkezési állapot ellenőrzése:**
+   - Ha a felhasználó nincs bejelentkezve, a nyilvános útvonalakat továbbra is elérheti.
+   - Védett útvonal megnyitásakor a `/login` oldalra irányítja.
+   - Az eredetileg megnyitni kívánt útvonalat a `redirect` query paraméterben megőrzi.
+
+2. **Bejelentkezett felhasználó ellenőrzése:**
+   - Ha a felhasználó már be van jelentkezve, és a `/login` vagy `/register` oldalra navigálna, a saját kezdőoldalára irányítja.
+
+3. **Szerepkör ellenőrzése:**
+   - Megkeresi az útvonalhoz tartozó szükséges szerepkört.
+   - Ha a felhasználó szerepköre nem egyezik az elvárttal, a saját kezdőoldalára irányítja.
+
+4. **Navigáció engedélyezése:**
+   - Ha egyik ellenőrzés sem akadályozza a navigációt, a függvény `true` értékkel engedélyezi azt.
+
+**Fontos tudnivalók:**
+
+- A guard a `useAuthStore()` segítségével ellenőrzi a bejelentkezési állapotot és a felhasználó szerepkörét.
+- A `PUBLIC_ROUTES` útvonalnevek alapján, a `meta.public` pedig útvonal-metaadat segítségével tesz elérhetővé oldalakat bejelentkezés nélkül.
+- A `redirect` query paraméter lehetővé teszi, hogy sikeres bejelentkezés után a felhasználó visszatérjen az eredetileg megnyitni kívánt oldalra.
+- A szerepkör alapú védelem az útvonal prefixeinek vizsgálatával működik.
+- A jogosulatlan hozzáférés esetén a felhasználó a `homeFor()` függvény által meghatározott kezdőoldalra kerül.
+- A guard a frontend navigációját védi; a tényleges jogosultság-ellenőrzést a backendnek is el kell végeznie.
+
+### [auth.mjs](../fullstack/frontend/src/utils/auth.mjs)
+
+Az `auth.mjs` az autentikációhoz kapcsolódó segédfüggvényeket és API-műveleteket tartalmazza. A bejelentkezés, regisztráció és kijelentkezés kezeléséért, valamint az API-hibák felhasználóbarát üzenetté alakításáért felel.
+
+A modul az `@utils/http.mjs` fájlban definiált Axios példányt és az `AuthStore`-t használja.
+
+**Exportált függvények:**
+
+| Függvény | Paraméterek | Visszatérési érték | Leírás |
+|---|---|---|---|
+| `errorMessage(error, fallback)` | Hibaobjektum, opcionális alapértelmezett üzenet | `string` | Az API-hibákból megfelelő hibaüzenetet állít elő. |
+| `login(credentials)` | `email`, `password`, `remember` | `Promise<object>` | Bejelentkezteti a felhasználót, majd elmenti a munkamenetet az `AuthStore`-ban. |
+| `register(payload)` | `name`, `email`, `phone`, `password` | `Promise<object>` | Regisztrálja az új felhasználót, és visszaadja a backend által létrehozott felhasználói objektumot. |
+| `logout()` | – | `Promise<void>` | Kijelentkezteti a felhasználót, és törli a kliensoldali munkamenetet. |
+| `homeFor(role)` | `role` | `string` | A megadott szerepkörhöz tartozó kezdőoldal útvonalát adja vissza. |
+
+**A `errorMessage()` működése:**
+
+A függvény az Axios hibaválaszából megpróbálja kinyerni a legmegfelelőbb hibaüzenetet.
+
+A vizsgálat sorrendje:
+
+1. Ha a válasz `errors` objektumot tartalmaz, annak első hibaüzenetét adja vissza.
+2. Ha a válasz `message` mezőt tartalmaz, annak értékét használja.
+3. `ERR_NETWORK` hibakód esetén a `A szerver nem érhető el.` üzenetet adja vissza.
+4. Egyéb esetben az opcionálisan megadott `fallback` szöveget használja.
+
+Alapértelmezett hibaüzenet:
+
+```js
+`Valami hiba történt, próbáld újra.`
+```
+
+**A `login()` működése:**
+
+A függvény elküldi a felhasználó bejelentkezési adatait a backend `/login` végpontjára.
+
+```js
+const { data } = await api.post('login', {
+    email: credentials.email,
+    password: credentials.password
+});
+```
+
+Sikeres válasz esetén:
+- A backend által visszaadott tokent és felhasználói adatokat elmenti az `AuthStore` `setSession()` függvényével.
+- Visszaadja a bejelentkezett felhasználó objektumát.
+
+Sikertelen kérés esetén:
+- `401` HTTP státuszkódnál a `Hibás e-mail cím vagy jelszó.` üzenetet dobja.
+- Egyéb hibáknál az `errorMessage()` által előállított üzenetet használja.
+
+**A bejelentkezési adatok felépítése:**
+
+```js
+{
+    email,
+    password,
+    remember
+}
+```
+
+A `remember` paraméter jelenleg része a függvény által várt objektumnak, de a backendnek küldött kérésben nem szerepel.
+
+**A `register()` működése:**
+
+A függvény elküldi a regisztrációs adatokat a backend `/register` végpontjára.
+
+```js
+const { data } = await api.post('register', payload);
+```
+
+A kérés az alábbi adatokat tartalmazza:
+
+```js
+{
+    name,
+    email,
+    phone,
+    password
+}
+```
+
+Sikeres regisztráció esetén visszaadja a backend által létrehozott felhasználói objektumot (`data.user`).
+
+Sikertelen kérés esetén az `errorMessage()` segítségével előállított hibaüzenetet dobja.
+
+**A `logout()` működése:**
+
+A kijelentkezés során a függvény először megpróbálja meghívni a backend `/logout` végpontját.
+
+A kliensoldali kijelentkezés azonban akkor is megtörténik, ha a szerver nem érhető el vagy a kérés sikertelen.
+
+A `finally` blokk minden esetben meghívja az `AuthStore` `clear()` függvényét, amely:
+- Törli a tokent.
+- Törli a felhasználói adatokat.
+- Eltávolítja az Axios Authorization fejlécét.
+
+**A `homeFor()` működése:**
+
+A függvény a felhasználó szerepköre alapján meghatározza a hozzá tartozó kezdőoldalt.
+
+| Szerepkör | Visszatérési útvonal |
+|---|---|
+| `customer` | `/` |
+| `admin` | `/admin` |
+| `worker` | `/worker/jobs` |
+| Ismeretlen vagy üres szerepkör | `/` |
+
+A függvényt az `AuthGuard` is használja, amikor egy bejelentkezett felhasználót a saját kezdőoldalára kell irányítani.
+
+**Fontos tudnivalók:**
+
+- Az API-hívások az `@utils/http.mjs` Axios példányán keresztül történnek.
+- A sikeres bejelentkezés automatikusan frissíti az `AuthStore` tartalmát.
+- A token kezelését és az Authorization fejléc beállítását az `AuthStore` végzi.
+- A regisztráció önmagában nem jelentkezteti be automatikusan a felhasználót.
+- A kijelentkezés szerverhiba esetén is törli a kliensoldali munkamenetet.
+- A `remember` paraméter jelenleg nem kerül továbbításra a backend felé.
+- Az `errorMessage()` egységes hibaüzeneteket biztosít az autentikációs műveletekhez.
