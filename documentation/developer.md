@@ -1279,6 +1279,73 @@ A tényleges regisztrációt a szülőoldal (például `register.vue`) végzi az
 
 A validációt nem maga a komponens végzi. A hibaüzenetet a szülőkomponens adja át.
 
+### [TextAreaField.vue](../fullstack/frontend/src/components/reusable/TextAreaField.vue)
+
+A `TextAreaField` egy újrafelhasználható Vue komponens, amely címkézett, többsoros szövegmezőt biztosít. Kinézete megegyezik a `FormField` komponenséval, ezért hosszabb szövegek (pl. megjegyzés, leírás) bekéréséhez az űrlapon belül egységes megjelenéssel használható.
+
+A komponens a címkét, a szövegmezőt, a súgó- és a hibaüzenetet együtt kezeli. A mező értékét a `v-model` segítségével adja vissza a szülő komponensnek.
+
+**Használat:**
+
+```vue
+<TextAreaField
+    v-model="description"
+    label="Leírás"
+    :rows="4"
+    optional
+/>
+```
+
+Hibaüzenettel és súgóval:
+
+```vue
+<TextAreaField
+    v-model="note"
+    label="Megjegyzés"
+    placeholder="Írd le, milyen hibát tapasztalsz."
+    hint="Maximum 500 karakter."
+    :error="errors.note"
+    @blur="validateNote"
+/>
+```
+
+**A `v-model` működése:**
+
+A komponens a mező szöveges tartalmát (`string`) adja vissza. Kezdeti alapértelmezett értéke üres szöveg (`''`).
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `label` | `string` | Kötelező. A mező fölött megjelenő címke. |
+| `placeholder` | `string` | A mezőben üres állapotban megjelenő helyőrző szöveg. |
+| `rows` | `number` | A mező kezdeti magassága sorokban. Alapértelmezett értéke `4`. |
+| `error` | `string` | Megjelenítendő hibaüzenet. Megadásakor a mező kerete piros lesz. |
+| `hint` | `string` | A mező alatt megjelenő kiegészítő tájékoztató szöveg. |
+| `optional` | `boolean` | Bekapcsolásakor a címke mellett az „opcionális” felirat jelenik meg. Alapértelmezett értéke `false`. |
+| `disabled` | `boolean` | Letiltja a mezőt. Alapértelmezett értéke `false`. |
+| `name` | `string` | A szövegmező `name` attribútuma. |
+
+**Események:**
+
+| Esemény | Leírás |
+|---|---|
+| `blur` | A mező elveszti a fókuszt. Hasznos például mezőszintű validáció indításához. |
+
+**Akadálymentesség:**
+
+- A címke és a szövegmező egyedi azonosítóval (`useId`) kapcsolódik egymáshoz.
+- Hiba esetén a mező `aria-invalid="true"` jelölést kap.
+- Az `aria-describedby` a hibaüzenetre mutat; ha nincs hiba, de van `hint`, akkor a súgószövegre.
+
+**Fontos tudnivalók:**
+
+- A validációt nem maga a komponens végzi. A hibaüzenetet a szülőkomponens adja át az `error` paraméteren keresztül (lásd `validators.mjs`).
+- A `hint` szöveg csak akkor jelenik meg, ha nincs megadva `error`; hiba esetén a hibaüzenet látható.
+- A felhasználó a mező magasságát függőlegesen átméretezheti.
+- Az `optional` kizárólag vizuális jelzés, a mező kitöltését nem befolyásolja.
+- A `label` kötelező, így a mező mindig elérhető felirattal rendelkezik.
+
 ### [validators.mjs](../fullstack/frontend/src/utils/validators.mjs)
 
 Vue-től független, egyszerű JavaScript validációs segédfüggvényeket tartalmaz. A validációs logika így külön is tesztelhető és más komponensekben is újrafelhasználható.
