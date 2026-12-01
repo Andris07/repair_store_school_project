@@ -210,6 +210,76 @@ Ilyenkor a komponens nem számolja meg az `appointments` tömb elemeit, hanem a 
 - A `count` paraméter elsőbbséget élvez a saját számítással szemben.
 - A komponens újrafelhasználható különböző adatok és szűrési feltételek mellett, így nem kizárólag a foglalások oldalán alkalmazható.
 
+### [ConfirmDialog.vue](../fullstack/frontend/src/components/reusable/ConfirmDialog.vue)
+
+A `ConfirmDialog` egy újrafelhasználható Vue komponens, amely megerősítő párbeszédablakot jelenít meg olyan műveletek előtt, amelyeknél a felhasználó jóváhagyása szükséges (pl. törlés, lemondás). Natív HTML `<dialog>` elemre épül, ezért a fókuszkezelést és az `Esc` billentyű kezelését a böngésző biztosítja.
+
+Az ablak nyitott állapotát a `v-model:open` segítségével szabályozza a szülő komponens. A komponens maga nem hajtja végre a műveletet, csak jelzi, hogy a felhasználó megerősítette vagy elvetette azt.
+
+**Használat:**
+
+```vue
+<ConfirmDialog
+    v-model:open="askDelete"
+    title="Biztosan törlöd?"
+    message="A művelet nem vonható vissza."
+    confirm-text="Töröl"
+    danger
+    @confirm="remove"
+/>
+```
+
+Mentés közbeni állapottal:
+
+```vue
+<ConfirmDialog
+    v-model:open="askCancel"
+    title="Lemondod a foglalást?"
+    :busy="saving"
+    @confirm="cancelAppointment"
+    @cancel="onCancelled"
+/>
+```
+
+**A `v-model:open` működése:**
+
+- `true` érték esetén az ablak modálisan megnyílik (`showModal()`), `false` esetén bezáródik.
+- Alapértelmezett értéke `false`.
+- A komponens maga is `false`-ra állítja, ha a felhasználó bezárja az ablakot (Mégse, `Esc`, háttérkattintás).
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `title` | `string` | Kötelező. Az ablak címe. |
+| `message` | `string` | Opcionális magyarázó szöveg a cím alatt. Ha üres, nem jelenik meg. |
+| `confirmText` | `string` | A megerősítő gomb felirata. Alapértelmezett értéke `Megerősít`. |
+| `cancelText` | `string` | A megszakító gomb felirata. Alapértelmezett értéke `Mégse`. |
+| `danger` | `boolean` | Bekapcsolásakor a megerősítő gomb figyelmeztető (piros) színt kap. Visszafordíthatatlan műveleteknél használd. Alapértelmezett értéke `false`. |
+| `busy` | `boolean` | Bekapcsolásakor a megerősítő gomb le van tiltva (pl. mentés közben). Alapértelmezett értéke `false`. |
+
+**Események:**
+
+| Esemény | Mikor aktiválódik? | Leírás |
+|---|---|---|
+| `confirm` | A megerősítő gombra kattintáskor. | A felhasználó jóváhagyta a műveletet. |
+| `cancel` | A „Mégse” gombra kattintáskor, `Esc` lenyomásakor vagy az ablakon kívüli (háttér) kattintáskor. | A felhasználó elvetette a műveletet. |
+
+**Működés:**
+
+- Az `open` értékének változását a komponens figyeli, és ennek megfelelően nyitja vagy zárja a natív `<dialog>` elemet.
+- A „Mégse” gomb, az `Esc` és a háttérre kattintás egyaránt bezárja az ablakot, és `cancel` eseményt bocsát ki.
+- Ha a szülő komponens maga állítja az `open` értékét `false`-ra, az ablak bezáródik, `cancel` esemény viszont nem keletkezik.
+- A megerősítő gomb csak `confirm` eseményt bocsát ki, az ablakot **nem** zárja be.
+
+**Fontos tudnivalók:**
+
+- A tényleges művelet végrehajtását, valamint az ablak bezárását a `confirm` esemény után a szülő komponensnek kell kezelnie (`open = false`).
+- A `busy` kizárólag a megerősítő gombot tiltja le; a „Mégse” gomb, az `Esc` és a háttérkattintás mentés közben is bezárja az ablakot.
+- Az ablak a böngésző modális rétegében jelenik meg, a mögötte lévő tartalom nem kezelhető, amíg az ablak nyitva van.
+- Visszafordíthatatlan műveleteknél (törlés, lemondás) használd a `danger` paramétert, és a `confirmText` legyen konkrét (pl. „Töröl”).
+- Egy oldalon több `ConfirmDialog` is használható, külön `v-model:open` változókkal.
+
 ## Szolgáltatás-kezelő komponensek
 
 ### [ServiceCard.vue](../fullstack/frontend/src/components/services/ServiceCard.vue)
