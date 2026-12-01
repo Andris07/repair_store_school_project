@@ -210,6 +210,76 @@ Ilyenkor a komponens nem számolja meg az `appointments` tömb elemeit, hanem a 
 - A `count` paraméter elsőbbséget élvez a saját számítással szemben.
 - A komponens újrafelhasználható különböző adatok és szűrési feltételek mellett, így nem kizárólag a foglalások oldalán alkalmazható.
 
+### [ConfirmDialog.vue](../fullstack/frontend/src/components/reusable/ConfirmDialog.vue)
+
+A `ConfirmDialog` egy újrafelhasználható Vue komponens, amely megerősítő párbeszédablakot jelenít meg olyan műveletek előtt, amelyeknél a felhasználó jóváhagyása szükséges (pl. törlés, lemondás). Natív HTML `<dialog>` elemre épül, ezért a fókuszkezelést és az `Esc` billentyű kezelését a böngésző biztosítja.
+
+Az ablak nyitott állapotát a `v-model:open` segítségével szabályozza a szülő komponens. A komponens maga nem hajtja végre a műveletet, csak jelzi, hogy a felhasználó megerősítette vagy elvetette azt.
+
+**Használat:**
+
+```vue
+<ConfirmDialog
+    v-model:open="askDelete"
+    title="Biztosan törlöd?"
+    message="A művelet nem vonható vissza."
+    confirm-text="Töröl"
+    danger
+    @confirm="remove"
+/>
+```
+
+Mentés közbeni állapottal:
+
+```vue
+<ConfirmDialog
+    v-model:open="askCancel"
+    title="Lemondod a foglalást?"
+    :busy="saving"
+    @confirm="cancelAppointment"
+    @cancel="onCancelled"
+/>
+```
+
+**A `v-model:open` működése:**
+
+- `true` érték esetén az ablak modálisan megnyílik (`showModal()`), `false` esetén bezáródik.
+- Alapértelmezett értéke `false`.
+- A komponens maga is `false`-ra állítja, ha a felhasználó bezárja az ablakot (Mégse, `Esc`, háttérkattintás).
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `title` | `string` | Kötelező. Az ablak címe. |
+| `message` | `string` | Opcionális magyarázó szöveg a cím alatt. Ha üres, nem jelenik meg. |
+| `confirmText` | `string` | A megerősítő gomb felirata. Alapértelmezett értéke `Megerősít`. |
+| `cancelText` | `string` | A megszakító gomb felirata. Alapértelmezett értéke `Mégse`. |
+| `danger` | `boolean` | Bekapcsolásakor a megerősítő gomb figyelmeztető (piros) színt kap. Visszafordíthatatlan műveleteknél használd. Alapértelmezett értéke `false`. |
+| `busy` | `boolean` | Bekapcsolásakor a megerősítő gomb le van tiltva (pl. mentés közben). Alapértelmezett értéke `false`. |
+
+**Események:**
+
+| Esemény | Mikor aktiválódik? | Leírás |
+|---|---|---|
+| `confirm` | A megerősítő gombra kattintáskor. | A felhasználó jóváhagyta a műveletet. |
+| `cancel` | A „Mégse” gombra kattintáskor, `Esc` lenyomásakor vagy az ablakon kívüli (háttér) kattintáskor. | A felhasználó elvetette a műveletet. |
+
+**Működés:**
+
+- Az `open` értékének változását a komponens figyeli, és ennek megfelelően nyitja vagy zárja a natív `<dialog>` elemet.
+- A „Mégse” gomb, az `Esc` és a háttérre kattintás egyaránt bezárja az ablakot, és `cancel` eseményt bocsát ki.
+- Ha a szülő komponens maga állítja az `open` értékét `false`-ra, az ablak bezáródik, `cancel` esemény viszont nem keletkezik.
+- A megerősítő gomb csak `confirm` eseményt bocsát ki, az ablakot **nem** zárja be.
+
+**Fontos tudnivalók:**
+
+- A tényleges művelet végrehajtását, valamint az ablak bezárását a `confirm` esemény után a szülő komponensnek kell kezelnie (`open = false`).
+- A `busy` kizárólag a megerősítő gombot tiltja le; a „Mégse” gomb, az `Esc` és a háttérkattintás mentés közben is bezárja az ablakot.
+- Az ablak a böngésző modális rétegében jelenik meg, a mögötte lévő tartalom nem kezelhető, amíg az ablak nyitva van.
+- Visszafordíthatatlan műveleteknél (törlés, lemondás) használd a `danger` paramétert, és a `confirmText` legyen konkrét (pl. „Töröl”).
+- Egy oldalon több `ConfirmDialog` is használható, külön `v-model:open` változókkal.
+
 ## Szolgáltatás-kezelő komponensek
 
 ### [ServiceCard.vue](../fullstack/frontend/src/components/services/ServiceCard.vue)
@@ -1208,6 +1278,73 @@ A tényleges regisztrációt a szülőoldal (például `register.vue`) végzi az
 ```
 
 A validációt nem maga a komponens végzi. A hibaüzenetet a szülőkomponens adja át.
+
+### [TextAreaField.vue](../fullstack/frontend/src/components/reusable/TextAreaField.vue)
+
+A `TextAreaField` egy újrafelhasználható Vue komponens, amely címkézett, többsoros szövegmezőt biztosít. Kinézete megegyezik a `FormField` komponenséval, ezért hosszabb szövegek (pl. megjegyzés, leírás) bekéréséhez az űrlapon belül egységes megjelenéssel használható.
+
+A komponens a címkét, a szövegmezőt, a súgó- és a hibaüzenetet együtt kezeli. A mező értékét a `v-model` segítségével adja vissza a szülő komponensnek.
+
+**Használat:**
+
+```vue
+<TextAreaField
+    v-model="description"
+    label="Leírás"
+    :rows="4"
+    optional
+/>
+```
+
+Hibaüzenettel és súgóval:
+
+```vue
+<TextAreaField
+    v-model="note"
+    label="Megjegyzés"
+    placeholder="Írd le, milyen hibát tapasztalsz."
+    hint="Maximum 500 karakter."
+    :error="errors.note"
+    @blur="validateNote"
+/>
+```
+
+**A `v-model` működése:**
+
+A komponens a mező szöveges tartalmát (`string`) adja vissza. Kezdeti alapértelmezett értéke üres szöveg (`''`).
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `label` | `string` | Kötelező. A mező fölött megjelenő címke. |
+| `placeholder` | `string` | A mezőben üres állapotban megjelenő helyőrző szöveg. |
+| `rows` | `number` | A mező kezdeti magassága sorokban. Alapértelmezett értéke `4`. |
+| `error` | `string` | Megjelenítendő hibaüzenet. Megadásakor a mező kerete piros lesz. |
+| `hint` | `string` | A mező alatt megjelenő kiegészítő tájékoztató szöveg. |
+| `optional` | `boolean` | Bekapcsolásakor a címke mellett az „opcionális” felirat jelenik meg. Alapértelmezett értéke `false`. |
+| `disabled` | `boolean` | Letiltja a mezőt. Alapértelmezett értéke `false`. |
+| `name` | `string` | A szövegmező `name` attribútuma. |
+
+**Események:**
+
+| Esemény | Leírás |
+|---|---|
+| `blur` | A mező elveszti a fókuszt. Hasznos például mezőszintű validáció indításához. |
+
+**Akadálymentesség:**
+
+- A címke és a szövegmező egyedi azonosítóval (`useId`) kapcsolódik egymáshoz.
+- Hiba esetén a mező `aria-invalid="true"` jelölést kap.
+- Az `aria-describedby` a hibaüzenetre mutat; ha nincs hiba, de van `hint`, akkor a súgószövegre.
+
+**Fontos tudnivalók:**
+
+- A validációt nem maga a komponens végzi. A hibaüzenetet a szülőkomponens adja át az `error` paraméteren keresztül (lásd `validators.mjs`).
+- A `hint` szöveg csak akkor jelenik meg, ha nincs megadva `error`; hiba esetén a hibaüzenet látható.
+- A felhasználó a mező magasságát függőlegesen átméretezheti.
+- Az `optional` kizárólag vizuális jelzés, a mező kitöltését nem befolyásolja.
+- A `label` kötelező, így a mező mindig elérhető felirattal rendelkezik.
 
 ### [validators.mjs](../fullstack/frontend/src/utils/validators.mjs)
 
