@@ -1,5 +1,5 @@
 <script setup>
-import { dismiss, toasts } from '@utils/notification.mjs'
+import { dismiss, notifs as toasts } from '@utils/notification.mjs'
 
 const styles = {
   success: 'border-ok bg-ok-soft text-ok',
