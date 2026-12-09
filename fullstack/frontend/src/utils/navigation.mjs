@@ -24,7 +24,7 @@ export const navigation =
 {
   customer:
   [
-    { label: `Áttekintő`, to: `/`, icon: LayoutDashboard },
+    { label: `Áttekintő`, to: `/dashboard`, icon: LayoutDashboard },
     { label: `Gépjárműveim`, to: `/vehicles`, icon: Car },
     { label: `Időpontfoglalás`, to: `/booking`, icon: CalendarPlus },
     { label: `Foglalásaim`, to: `/appointments`, icon: CalendarCheck },
