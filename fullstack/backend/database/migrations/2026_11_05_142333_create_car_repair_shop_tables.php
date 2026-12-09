@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('password');  // Assuming you will hash the password before storing it, don't know how to yet
             $table->string('role')->default('customer');
-            $table->string('phone')->unique();
+            $table->string('phone')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
@@ -93,7 +93,8 @@ return new class extends Migration
                   ->constrained('employees')
                   ->restrictOnDelete();
             $table->text('description')->nullable();
-            $table->string('status')->default('in_progress');
+            $table->text('note')->nullable();
+            $table->string('status')->default('approved');
             $table->timestamps();
         });
 

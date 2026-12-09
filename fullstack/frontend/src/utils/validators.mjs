@@ -17,7 +17,7 @@ export const rules =
   {
     const email = text(value);
     if (email === ``) return `Add meg az e-mail címedet.`;
-    if (!EMAIL.test(email)) return `Adj meg érvényes telefonszámot, pl. peter@example.com`;
+    if (!EMAIL.test(email)) return `Adj meg érvényes e-mail címet, pl. peter@example.com`;
     return true;
   },
 
@@ -67,6 +67,108 @@ export const registerSchema =
   phone: rules.phone,
   password: rules.newPassword,
   passwordConfirm: rules.passwordConfirm
+}
+
+const PLATE = /^[A-Za-z0-9][A-Za-z0-9\- ]{3,8}[A-Za-z0-9]$/;
+
+export const vehicleRules =
+{
+  plate(value)
+  {
+    const plate = text(value);
+    if (plate === ``) return `Add meg a rendszámot.`;
+    if (!PLATE.test(plate)) return `Érvénytelen rendszám, pl. ABC-123.`;
+    return true;
+  },
+
+  make(value)
+  {
+    return text(value) === `` ? `Add meg a gyártót.` : true;
+  },
+
+  model(value)
+  {
+    return text(value) === `` ? `Add meg a típust.` : true;
+  },
+
+  // optional field
+  year(value)
+  {
+    const raw = text(value);
+    if (raw === ``) return true;
+    const year = Number(raw);
+    const max = new Date().getFullYear() + 1;
+    if (!Number.isInteger(year) || year < 1950 || year > max) return `Adj meg érvényes évjáratot (1950 és ${max} között).`;
+    return true;
+  }
+}
+
+export const vehicleSchema =
+{
+  plate: vehicleRules.plate,
+  make: vehicleRules.make,
+  model: vehicleRules.model,
+  year: vehicleRules.year
+}
+
+export const serviceSchema =
+{
+  name(value)
+  {
+    return text(value).length < 3 ? `A név legalább 3 karakter legyen.` : true;
+  },
+
+  price(value)
+  {
+    if (text(value) === ``) return `Add meg az árat.`;
+    const price = Number(text(value));
+    if (!Number.isInteger(price) || price <= 0) return `Az ár pozitív egész szám legyen (Ft).`;
+    return true;
+  },
+
+  // optional field
+  duration_minutes(value)
+  {
+    if (text(value) === ``) return true;
+    const minutes = Number(text(value));
+    if (!Number.isInteger(minutes) || minutes < 15 || minutes > 600) return `Az időtartam 15 és 600 perc között legyen.`;
+    return true;
+  }
+}
+
+export const profileSchema =
+{
+  name: rules.name,
+  email: rules.email,
+  phone: rules.phone
+}
+
+export const passwordSchema =
+{
+  currentPassword: rules.loginPassword,
+  password: rules.newPassword,
+  passwordConfirm: rules.passwordConfirm
+}
+
+export const repairSchema =
+{
+  appointmentId(value)
+  {
+    return value === null || value === undefined || value === `` ? `Válassz egy foglalást.` : true;
+  },
+
+  employeeId(value)
+  {
+    return value === null || value === undefined || value === `` ? `Válassz egy dolgozót.` : true;
+  },
+
+  description(value)
+  {
+    const description = text(value);
+    if (description === ``) return `Írd le a javítandó feladatokat.`;
+    if (description.length < 5) return `A leírás legalább 5 karakter legyen.`;
+    return true;
+  }
 }
 
 export function validate(values, schema)
