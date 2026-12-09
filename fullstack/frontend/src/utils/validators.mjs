@@ -17,7 +17,7 @@ export const rules =
   {
     const email = text(value);
     if (email === ``) return `Add meg az e-mail címedet.`;
-    if (!EMAIL.test(email)) return `Adj meg érvényes telefonszámot, pl. peter@example.com`;
+    if (!EMAIL.test(email)) return `Adj meg érvényes e-mail címet, pl. peter@example.com`;
     return true;
   },
 
