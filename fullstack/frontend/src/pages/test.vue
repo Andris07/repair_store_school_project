@@ -9,6 +9,7 @@
 import { computed, markRaw, onMounted, ref, shallowRef } from 'vue'
 import { useDark, useLocalStorage } from '@vueuse/core'
 import { useRouter } from 'vue-router'
+import { toast } from '@utils/notification.mjs'
 
 const isDark = useDark()
 const background = useLocalStorage('tester-bg', 'bg-bg')
@@ -24,6 +25,9 @@ const loaders = import.meta.glob([
   '/src/components/booking/*.vue',
   '/src/components/services/*.vue',
   '/src/components/repairs/*.vue',
+  '/src/components/profile/*.vue',
+  '/src/components/admin/*.vue',
+  '/src/components/public/*.vue',
 ])
 const router = useRouter()
 const components = shallowRef({})
@@ -115,6 +119,52 @@ const repair = (status, extra = {}) => ({
 
 const sumCar = { plate: 'ABC-123', make: 'Suzuki', model: 'Swift', year: 2018 }
 
+const mockUser = { id: 7, name: 'Kiss Péter', email: 'peter@example.com', phone: '+36 30 123 4567', role: 'customer' }
+const mockWorkerUser = { id: 2, name: 'Szabó Gábor', email: 'gabor@example.com', phone: '+36 20 555 1234', role: 'worker', specialization: 'Fékrendszer' }
+
+const mockVehicle = { id: 1, plate: 'ABC-123', make: 'Suzuki', model: 'Swift', year: 2018, note: 'Téli gumi a csomagtartóban.' }
+const mockService = { id: 2, name: 'Fékbetét csere', description: 'Első vagy hátsó fékbetét cseréje, fékrendszer-ellenőrzés.', price: 32000, duration_minutes: 90 }
+
+const repairAppointments = [
+  { id: 1, label: 'Kiss Péter – ABC-123 – Olajcsere (nov. 16.)' },
+  { id: 2, label: 'Nagy Anna – DEF-456 – Fékbetét (nov. 16.)' },
+  { id: 3, label: 'Tóth Éva – JKL-012 – Futómű (nov. 17.)' }
+]
+const employees = [
+  { id: 2, name: 'Szabó Gábor', specialization: 'Fékrendszer' },
+  { id: 5, name: 'Kovács Ádám', specialization: 'Motor' },
+  { id: 6, name: 'Farkas Dóra' }
+]
+const mockRepairRecord = { id: 9, appointmentId: 2, employeeId: 2, description: 'Első fékbetét és tárcsa csere.', status: 'progress' }
+
+const tableColumns = [
+  { key: 'customer', label: 'Ügyfél' },
+  { key: 'plate', label: 'Rendszám' },
+  { key: 'service', label: 'Szolgáltatás' },
+  { key: 'date', label: 'Dátum', align: 'right' },
+  { key: 'status', label: 'Állapot', align: 'center' }
+]
+const tableRows = baseAppointments.map((a) => ({ ...a, status: statusCodes[a.status].name }))
+
+const filterOptions = [
+  { key: 'all', label: 'Mind', count: 6 },
+  { key: 'pending', label: 'Függőben', count: 2 },
+  { key: 'progress', label: 'Folyamatban', count: 1 },
+  { key: 'done', label: 'Elkészült', count: 1 }
+]
+
+const heroPrimary = { label: 'Időpontfoglalás', to: '/booking' }
+const heroSecondary = { label: 'Szolgáltatások', to: '/services' }
+const processSteps = [
+  { title: 'Foglalj időpontot', description: 'Válaszd ki az autót, a szolgáltatást és a kívánt időpontot.' },
+  { title: 'Hozd be az autót', description: 'A szerelőink a megbeszélt időpontban átveszik a járművet.' },
+  { title: 'Kövesd a javítást', description: 'Az aktuális állapotot bármikor megnézheted a fiókodban.' }
+]
+const footerLinks = [
+  { label: 'Szolgáltatások', to: '/services' },
+  { label: 'Kapcsolat', to: '/contact' }
+]
+
 // ---------- demók ----------
 const demos = {
   StatusBadge: {
@@ -128,7 +178,7 @@ const demos = {
       {
         group: 'Háttér nélkül',
         label: 'displayBackground=false',
-        props: { status: statusCodes.done, displayBackground: false }
+        props: { status: { ...statusCodes.done, displayBackground: false } }
       },
       {
         group: 'Egyedi szín',
@@ -371,6 +421,246 @@ const demos = {
       }
     ]
   },
+  WorkerRepairPanel: {
+    description: 'Dolgozói javítás-panel: állapot léptetése és új esemény rögzítése.',
+    events: ['status-change', 'add-update'],
+    itemClass: 'w-full max-w-2xl',
+    variants: [
+      { group: 'Állapotok', label: 'approved (indítható)', props: { repair: repair('approved', { customer: 'Kiss Péter', phone: '+36 30 123 4567', worker: 'Szabó Gábor' }) } },
+      { group: 'Állapotok', label: 'progress (lezárható)', props: { repair: repair('progress', { customer: 'Kiss Péter', phone: '+36 30 123 4567', worker: 'Szabó Gábor', updates: [{ at: '2026-11-12T08:10', text: 'A jármű beérkezett a műhelybe.' }] }) } },
+      { group: 'Állapotok', label: 'done', props: { repair: repair('done', { customer: 'Kiss Péter', worker: 'Szabó Gábor' }) } },
+      { group: 'Állapotok', label: 'pending (zárolt)', props: { repair: repair('pending', { customer: 'Kiss Péter' }) } },
+      { group: 'Állapotok', label: 'mentés közben', props: { repair: repair('progress', { customer: 'Kiss Péter' }), busy: true } },
+      { group: 'Állapotok', label: 'mentési hiba', props: { repair: repair('progress', { customer: 'Kiss Péter' }), error: 'Nem sikerült menteni, próbáld újra.' } }
+    ]
+  },
+  RepairForm: {
+    description: 'Admin: javítás létrehozása / szerkesztése, dolgozó kijelölése. Küld: submit, cancel.',
+    events: ['submit', 'cancel'],
+    itemClass: 'w-96',
+    variants: [
+      { group: 'Állapotok', label: 'új', props: { appointments: repairAppointments, employees } },
+      { group: 'Állapotok', label: 'szerkesztés', props: { repair: mockRepairRecord, appointments: repairAppointments, employees } },
+      { group: 'Állapotok', label: 'hiba', props: { appointments: repairAppointments, employees, error: 'Ehhez a foglaláshoz már van javítás.' } },
+      { group: 'Állapotok', label: 'töltés', props: { appointments: repairAppointments, employees, loading: true } }
+    ]
+  },
+  VehicleForm: {
+    description: 'Gépjármű felvétele / szerkesztése. Küld: submit, cancel.',
+    events: ['submit', 'cancel'],
+    itemClass: 'w-96',
+    variants: [
+      { group: 'Állapotok', label: 'új', props: {} },
+      { group: 'Állapotok', label: 'szerkesztés', props: { vehicle: mockVehicle } },
+      { group: 'Állapotok', label: 'hiba', props: { error: 'Ez a rendszám már szerepel.' } },
+      { group: 'Állapotok', label: 'töltés', props: { vehicle: mockVehicle, loading: true } }
+    ]
+  },
+  ServiceForm: {
+    description: 'Szolgáltatás felvétele / szerkesztése (admin), élő ServiceCard előnézettel.',
+    events: ['submit', 'cancel'],
+    itemClass: 'w-full max-w-lg',
+    variants: [
+      { group: 'Állapotok', label: 'új', props: {} },
+      { group: 'Állapotok', label: 'szerkesztés', props: { service: mockService } },
+      { group: 'Állapotok', label: 'előnézet nélkül', props: { service: mockService, preview: false } },
+      { group: 'Állapotok', label: 'hiba', props: { error: 'Ilyen nevű szolgáltatás már létezik.' } }
+    ]
+  },
+  ProfileForm: {
+    description: 'Saját adatok módosítása. Küld: submit.',
+    events: ['submit'],
+    itemClass: 'w-96',
+    variants: [
+      { group: 'Állapotok', label: 'kitöltve', props: { user: mockUser } },
+      { group: 'Állapotok', label: 'telefon nélkül', props: { user: { ...mockUser, phone: null } } },
+      { group: 'Állapotok', label: 'hiba', props: { user: mockUser, error: 'Ez az e-mail cím már foglalt.' } },
+      { group: 'Állapotok', label: 'töltés', props: { user: mockUser, loading: true } }
+    ]
+  },
+  PasswordForm: {
+    description: 'Jelszócsere. Küld: submit { currentPassword, password }.',
+    events: ['submit'],
+    itemClass: 'w-96',
+    variants: [
+      { group: 'Állapotok', label: 'alap', props: {} },
+      { group: 'Állapotok', label: 'hiba', props: { error: 'A jelenlegi jelszó hibás.' } },
+      { group: 'Állapotok', label: 'töltés', props: { loading: true } }
+    ]
+  },
+  UserForm: {
+    description: 'Admin: felhasználó / dolgozó létrehozása és szerkesztése (szerepkör, szakirány).',
+    events: ['submit', 'cancel'],
+    itemClass: 'w-96',
+    variants: [
+      { group: 'Állapotok', label: 'új', props: {} },
+      { group: 'Állapotok', label: 'ügyfél szerkesztése', props: { user: mockUser } },
+      { group: 'Állapotok', label: 'dolgozó szerkesztése', props: { user: mockWorkerUser } },
+      { group: 'Állapotok', label: 'hiba', props: { error: 'Ez az e-mail cím már foglalt.' } }
+    ]
+  },
+  SelectField: {
+    description: 'Legördülő lista címkével (v-model).',
+    model: true,
+    itemClass: 'w-72',
+    variants: [
+      { group: 'Állapotok', label: 'alap', props: { label: 'Szerepkör', options: [{ value: 'customer', label: 'Ügyfél' }, { value: 'worker', label: 'Dolgozó' }, { value: 'admin', label: 'Admin' }] } },
+      { group: 'Állapotok', label: 'opcionális', props: { label: 'Szerelő', optional: true, options: employees.map((e) => ({ value: e.id, label: e.name })) } },
+      { group: 'Állapotok', label: 'súgóval', props: { label: 'Szerepkör', hint: 'A szerepkör később módosítható.', options: [{ value: 'customer', label: 'Ügyfél' }] } },
+      { group: 'Állapotok', label: 'hiba', props: { label: 'Szerepkör', error: 'Válassz szerepkört.', options: [{ value: 'customer', label: 'Ügyfél' }] } },
+      { group: 'Állapotok', label: 'letiltva', props: { label: 'Szerepkör', disabled: true, options: [{ value: 'customer', label: 'Ügyfél' }] } }
+    ]
+  },
+  TextAreaField: {
+    description: 'Többsoros szövegmező (v-model).',
+    model: true,
+    itemClass: 'w-96',
+    variants: [
+      { group: 'Állapotok', label: 'alap', props: { label: 'Leírás', placeholder: 'Írd le a hibát…' } },
+      { group: 'Állapotok', label: 'opcionális + súgó', props: { label: 'Megjegyzés', optional: true, hint: 'Legfeljebb 500 karakter.' } },
+      { group: 'Állapotok', label: 'hiba', props: { label: 'Leírás', error: 'Kötelező mező.' } },
+      { group: 'Állapotok', label: 'letiltva', props: { label: 'Leírás', disabled: true } }
+    ]
+  },
+  SearchField: {
+    description: 'Keresőmező (v-model).',
+    model: true,
+    itemClass: 'w-80',
+    variants: [
+      { group: 'Állapotok', label: 'alap', props: {} },
+      { group: 'Állapotok', label: 'egyedi felirat', props: { label: 'Foglalás keresése', placeholder: 'Rendszám vagy név…' } }
+    ]
+  },
+  FilterTabs: {
+    description: 'Szűrőfülek számlálóval (v-model: a kiválasztott kulcs).',
+    model: true,
+    itemClass: 'w-full',
+    variants: [
+      { group: 'Állapotok', label: 'számlálóval', props: { options: filterOptions, modelValue: 'all' } },
+      { group: 'Állapotok', label: 'számláló nélkül', props: { options: filterOptions.map(({ key, label }) => ({ key, label })), modelValue: 'pending', label: 'Állapot szerint' } }
+    ]
+  },
+  DataTable: {
+    description: 'Általános táblázat: oszlopok, sorok, kattintható sor, üres állapot.',
+    events: ['row-click'],
+    itemClass: 'w-full',
+    variants: [
+      { group: 'Állapotok', label: 'adatokkal', props: { columns: tableColumns, rows: tableRows, caption: 'Foglalások' } },
+      { group: 'Állapotok', label: 'kattintható + kijelölt', props: { columns: tableColumns, rows: tableRows, clickable: true, selectedKey: 3 } },
+      { group: 'Állapotok', label: 'üres', props: { columns: tableColumns, rows: [], emptyText: 'Még nincs foglalás.' } }
+    ]
+  },
+  StatCard: {
+    description: 'Statisztikai kártya (érték, címke, súgó).',
+    itemClass: 'w-56',
+    variants: [
+      { group: 'Állapotok', label: 'alap', props: { label: 'Mai foglalások', value: 8, hint: 'ebből 2 függőben' } },
+      { group: 'Állapotok', label: 'kiemelt', props: { label: 'Havi bevétel', value: '1 245 000 Ft', highlight: true } },
+      { group: 'Állapotok', label: 'slot', props: { label: 'Slot teszt', value: 0 }, slot: '42 db' }
+    ]
+  },
+  SectionCard: {
+    description: 'Címsoros szekciókártya, opcionális „Összes” linkkel.',
+    itemClass: 'w-full max-w-lg',
+    variants: [
+      { group: 'Állapotok', label: 'alap', props: { title: 'Közelgő foglalások' }, slot: 'A kártya tartalma' },
+      { group: 'Állapotok', label: 'linkkel', props: { title: 'Közelgő foglalások', linkLabel: 'Összes megtekintése', linkTo: '/appointments' }, slot: 'A kártya tartalma' }
+    ]
+  },
+  PageHeader: {
+    description: 'Oldalfejléc cím + alcím, jobb oldalt az actions slot.',
+    itemClass: 'w-full',
+    variants: [
+      { group: 'Állapotok', label: 'csak cím', props: { title: 'Foglalásaim' } },
+      { group: 'Állapotok', label: 'alcímmel', props: { title: 'Gépjárműveim', subtitle: 'Itt kezelheted a rögzített autóidat.' } }
+    ]
+  },
+  AppLogo: {
+    description: 'Alkalmazáslogó (link a főoldalra).',
+    variants: [
+      { group: 'Méretek', label: 'md', props: { size: 'md' } },
+      { group: 'Méretek', label: 'sm', props: { size: 'sm' } }
+    ]
+  },
+  ConfirmDialog: {
+    description: 'Megerősítő párbeszédablak. A „Megnyitás” gombbal nyitható; Esc / Mégse zárja.',
+    events: ['confirm', 'cancel'],
+    model: true,
+    modelProp: 'open',
+    opener: true,
+    variants: [
+      { group: 'Állapotok', label: 'alap', props: { title: 'Biztosan folytatod?', message: 'A művelet később módosítható.' } },
+      { group: 'Állapotok', label: 'veszélyes', props: { title: 'Biztosan törlöd?', message: 'A művelet nem vonható vissza.', confirmText: 'Töröl', danger: true } },
+      { group: 'Állapotok', label: 'mentés közben', props: { title: 'Törlés…', confirmText: 'Töröl', danger: true, busy: true } }
+    ]
+  },
+  FormDialog: {
+    description: 'Űrlap-párbeszédablak slottal. A „Megnyitás” gombbal nyitható.',
+    events: ['close'],
+    model: true,
+    modelProp: 'open',
+    opener: true,
+    variants: [
+      { group: 'Állapotok', label: 'címmel és leírással', props: { title: 'Új gépjármű', description: 'Add meg az autó adatait.' }, slot: 'Ide kerül az űrlap.' },
+      { group: 'Állapotok', label: 'csak cím', props: { title: 'Szerkesztés' }, slot: 'Ide kerül az űrlap.' }
+    ]
+  },
+  NotificationHost: {
+    description: 'Globális értesítések (az App.vue-ban már fut). Itt gombokkal váltható ki, nem renderel még egyet.',
+    noRender: true,
+    triggers: [
+      { label: 'Siker', run: () => toast.success('Sikeresen mentve.') },
+      { label: 'Hiba', run: () => toast.error('Nem sikerült a mentés.') },
+      { label: 'Info', run: () => toast.info('Új foglalás érkezett.') }
+    ],
+    variants: [{ group: 'Értesítések', label: 'kiváltók', props: {} }]
+  },
+  HeroSection: {
+    description: 'Nyitóoldali hős-szekció: felirat, cím, lead, gombok, felsorolás, aside slot.',
+    itemClass: 'w-full',
+    variants: [
+      { group: 'Állapotok', label: 'teljes', props: { eyebrow: 'Autószerviz', title: 'Az autód szervizelése egy helyen.', lead: 'Foglalj időpontot online, és kövesd a javítást.', primaryAction: heroPrimary, secondaryAction: heroSecondary, bullets: ['Átlátható árak', 'Állapotkövetés', 'Gyors ügyintézés'] } },
+      { group: 'Állapotok', label: 'csak cím', props: { title: 'Üdv a szervizben!' } },
+      { group: 'Állapotok', label: 'aside slot', props: { title: 'Aside teszt', lead: 'A jobb oldali slot.', primaryAction: heroPrimary }, slot: 'Aside tartalom' }
+    ]
+  },
+  ProcessSteps: {
+    description: 'Folyamat lépései (3 oszlop).',
+    itemClass: 'w-full',
+    variants: [
+      { group: 'Állapotok', label: '3 lépés', props: { steps: processSteps } },
+      { group: 'Állapotok', label: 'leírás nélkül', props: { steps: processSteps.map(({ title }) => ({ title })) } }
+    ]
+  },
+  SectionHeading: {
+    description: 'Szekciócím felirattal és leírással.',
+    itemClass: 'w-full max-w-2xl',
+    variants: [
+      { group: 'Állapotok', label: 'teljes', props: { eyebrow: 'Szolgáltatások', title: 'Amit kínálunk', description: 'A leggyakoribb javítások és karbantartások.' } },
+      { group: 'Állapotok', label: 'csak cím', props: { title: 'Hogyan működik?' } }
+    ]
+  },
+  CtaBanner: {
+    description: 'Felhívó sáv cím, leírás és gomb.',
+    itemClass: 'w-full',
+    variants: [
+      { group: 'Állapotok', label: 'gombbal', props: { title: 'Foglalj időpontot még ma!', description: 'Pár perc az egész.', action: { label: 'Időpontfoglalás', to: '/booking' } } },
+      { group: 'Állapotok', label: 'gomb nélkül', props: { title: 'Kérdésed van?' } }
+    ]
+  },
+  PublicHeader: {
+    description: 'Nyilvános fejléc (linkek + Belépés / Regisztráció).',
+    itemClass: 'w-full',
+    variants: [{ group: 'Állapotok', label: 'alap', props: {} }]
+  },
+  PublicFooter: {
+    description: 'Nyilvános lábléc.',
+    itemClass: 'w-full',
+    variants: [
+      { group: 'Állapotok', label: 'alap linkek', props: {} },
+      { group: 'Állapotok', label: 'egyedi linkek', props: { links: footerLinks } }
+    ]
+  },
 }
 
 // ---------- fülek ----------
@@ -431,8 +721,10 @@ function listenersFor(name, variantKey, variant) {
     listeners[handler] = (data) => addLog(name, event, data)
   }
   if (demos[name].model) {
-    listeners.modelValue = models.value[variantKey] ?? variant.props.modelValue ?? ''
-    listeners['onUpdate:modelValue'] = (v) => {
+    // a legtöbb komponens `modelValue`-t használ; a párbeszédablakok `open`-t (modelProp: 'open')
+    const prop = demos[name].modelProp ?? 'modelValue'
+    listeners[prop] = models.value[variantKey] ?? variant.props[prop] ?? (demos[name].modelProp ? false : '')
+    listeners[`onUpdate:${prop}`] = (v) => {
       models.value = { ...models.value, [variantKey]: v }
     }
   }
@@ -593,13 +885,32 @@ const backgrounds = [
                     :key="variant.label"
                     :class="['flex flex-col gap-1.5', demos[name].itemClass, bigDemos.includes(name) ? 'w-full' : '']"
                   >
-                    <div :class="bigDemos.includes(name) ? 'max-h-[640px] w-full overflow-auto rounded-lg border border-border' : 'contents'">
-                    <component
-                      :is="components[name]"
-                      v-bind="listenersFor(name, name + group.name + variant.label, variant)"
-                    >
-                      <template v-if="variant.slot">{{ variant.slot }}</template>
-                    </component>
+                    <div v-if="demos[name].opener || demos[name].triggers" class="flex flex-wrap gap-2">
+                      <button
+                        v-if="demos[name].opener"
+                        type="button"
+                        class="cursor-pointer rounded-sm border border-accent bg-accent px-3 py-1.5 text-sm font-semibold text-accent-text hover:opacity-90"
+                        @click="models = { ...models, [name + group.name + variant.label]: true }"
+                      >
+                        Megnyitás
+                      </button>
+                      <button
+                        v-for="t in demos[name].triggers ?? []"
+                        :key="t.label"
+                        type="button"
+                        class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-1.5 text-sm font-semibold text-text hover:bg-surface-2"
+                        @click="t.run()"
+                      >
+                        {{ t.label }}
+                      </button>
+                    </div>
+                    <div v-if="!demos[name].noRender" :class="bigDemos.includes(name) ? 'max-h-[640px] w-full overflow-auto rounded-lg border border-border' : 'contents'">
+                      <component
+                        :is="components[name]"
+                        v-bind="listenersFor(name, name + group.name + variant.label, variant)"
+                      >
+                        <template v-if="variant.slot">{{ variant.slot }}</template>
+                      </component>
                     </div>
                     <span class="text-xs leading-4 text-text-muted">{{ variant.label }}</span>
                   </div>
