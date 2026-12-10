@@ -455,6 +455,63 @@ Ha a `multiple` be van kapcsolva, és legalább egy szolgáltatás ki van válas
 - A `disabled` a teljes mezőcsoportot letiltja.
 - Többszörös módban az ár és az időtartam az aktuálisan kiválasztott szolgáltatások alapján kerül összesítésre.
 
+### [ServiceForm.vue](../fullstack/frontend/src/components/services/ServiceForm.vue)
+
+A `ServiceForm` egy adminisztrációs űrlapkomponens, amely új szolgáltatások létrehozására és meglévő szolgáltatások szerkesztésére használható. Az űrlap alatt opcionálisan élő `ServiceCard` előnézetet is megjelenít a megadott adatokból.
+
+**Használat:**
+
+```vue
+<ServiceForm
+    :service="editingService"
+    :loading="saving"
+    :error="saveError"
+    @submit="saveService"
+    @cancel="closeDialog"
+/>
+```
+
+**Mezők:**
+
+- Megnevezés (`name`, kötelező, legalább 3 karakter)
+- Leírás (`description`, opcionális, `TextAreaField`)
+- Ár Ft-ban (`price`, kötelező, pozitív egész szám)
+- Időtartam percben (`duration_minutes`, opcionális, megadás esetén 15 és 600 közötti egész szám)
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `service` | `object` vagy `null` | Szerkesztéskor a meglévő szolgáltatás objektuma; `null` esetén létrehozás mód aktív. Alapértelmezett értéke `null`. |
+| `loading` | `boolean` | Mentés közben letiltja a küldés gombot és `Mentés…` feliratot jelenít meg. Alapértelmezett értéke `false`. |
+| `error` | `string` | Az űrlap tetején megjelenő hibaüzenet (`role="alert"`). Alapértelmezett értéke üres szöveg. |
+| `preview` | `boolean` | Bekapcsolásakor az űrlap alatt élő, tömörített (`compact`) `ServiceCard` előnézet jelenik meg. Alapértelmezett értéke `true`. |
+
+**Események:**
+
+| Esemény | Adat | Leírás |
+|---|---|---|
+| `submit` | `{ id, name, description, price, duration_minutes }` | Sikeres validáció után továbbítja a normalizált adatokat. |
+| `cancel` | – | A „Mégse” gombra kattintáskor aktiválódik. |
+
+**Kibocsátott adatok:**
+
+```js
+{
+    id: null,
+    name: 'Olajcsere',
+    description: 'Motorolaj és olajszűrő cseréje',
+    price: 15000,
+    duration_minutes: 60
+}
+```
+
+**Fontos tudnivalók:**
+
+- A validációt a `@utils/validators.mjs` `serviceSchema` sémája végzi; hibás beküldéskor a komponens automatikusan az első érvénytelen mezőre helyezi a fókuszt.
+- Létrehozáskor az `id` értéke `null`, az üres opcionális mezők (`description`, `duration_minutes`) értéke szintén `null`, míg a `price` és `duration_minutes` numerikus (`Number`) értékként kerül átadásra.
+- A kezdeti mezőértékek a komponens létrejöttekor töltődnek be a `service` propból; másik szolgáltatás szerkesztésekor használd `FormDialog`-on belül vagy adj meg egyedi `:key` attribútumot.
+
 ## Gépjármű-kezelő komponensek
 
 ### [VehicleSelect.vue](../fullstack/frontend/src/components/vehicles/VehicleSelect.vue)
@@ -599,9 +656,68 @@ A komponens három eseményt bocsáthat ki:
 - A `selectable`, `editable` és `removable` paraméterekkel külön-külön szabályozható a megfelelő műveleti lehetőségek megjelenítése.
 - A kiválasztás, szerkesztés és törlés tényleges végrehajtását a szülő komponensnek kell kezelnie az eseményeken keresztül.
 
+### [VehicleForm.vue](../fullstack/frontend/src/components/vehicles/VehicleForm.vue)
+
+A `VehicleForm` egy újrafelhasználható űrlapkomponens, amely új gépjármű felvitelére és meglévő gépjármű adatainak szerkesztésére szolgál. Általában `FormDialog` komponensen belül használatos.
+
+**Használat:**
+
+```vue
+<VehicleForm
+    :vehicle="editingVehicle"
+    :loading="saving"
+    :error="saveError"
+    @submit="saveVehicle"
+    @cancel="closeDialog"
+/>
+```
+
+**Mezők:**
+
+- Rendszám (`plate`, kötelező)
+- Gyártó (`make`, kötelező)
+- Típus (`model`, kötelező)
+- Évjárat (`year`, opcionális, 1950 és a jövő év közötti egész szám)
+- Megjegyzés (`note`, opcionális)
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `vehicle` | `object` vagy `null` | Szerkesztéskor a meglévő gépjármű objektuma; `null` esetén új gépjármű hozzáadása mód aktív. Alapértelmezett értéke `null`. |
+| `loading` | `boolean` | Mentés közben letiltja a küldés gombot (`Mentés…`). Alapértelmezett értéke `false`. |
+| `error` | `string` | Az űrlap tetején megjelenő hibaüzenet (`role="alert"`). Alapértelmezett értéke üres szöveg. |
+
+**Események:**
+
+| Esemény | Adat | Leírás |
+|---|---|---|
+| `submit` | `{ id, plate, make, model, year, note }` | Sikeres validáció után továbbítja a normalizált gépjármű-adatokat. |
+| `cancel` | – | A „Mégse” gombra kattintáskor aktiválódik. |
+
+**Kibocsátott adatok:**
+
+```js
+{
+    id: null,
+    plate: 'ABC-123',
+    make: 'Toyota',
+    model: 'Corolla',
+    year: 2018,
+    note: null
+}
+```
+
+**Fontos tudnivalók:**
+
+- A validációt a `@utils/validators.mjs` `vehicleSchema` sémája végzi; hibás küldéskor az első érvénytelen mező kap fókuszt.
+- Beküldéskor a rendszám automatikusan nagybetűssé alakul, és a szóközök kötőjellel (`-`) helyettesítődnek (pl. `abc 123` → `ABC-123`).
+- Az üres `year` és `note` mezők `null` értékként, a kitöltött `year` pedig `Number` típusként kerül átadásra.
+- A komponens a `vehicle` prop értékeit létrejöttekor olvassa be; másik jármű szerkesztésekor használd `FormDialog`-ban vagy egyedi `:key` attribútummal.
+
 ## Foglalási komponensek
 
-### [BookingSummary.vue](frontend/src/components/booking/BookingSummary.vue)
+### [BookingSummary.vue](../fullstack/frontend/src/components/booking/BookingSummary.vue)
 
 A `BookingSummary` egy újrafelhasználható Vue komponens, amely a foglalás legfontosabb adatainak összegzésére szolgál. Megjeleníti a kiválasztott gépjárművet, a foglaláshoz tartozó szolgáltatásokat, az időpontot és a végösszeget.
 
@@ -879,6 +995,67 @@ A slot tartalmának tényleges működését a komponenst használó szülő kom
 - Az eseménylista időpontjai `YYYY-MM-DDTHH:mm` formátumú szövegként adhatók meg.
 - Az `actions` slot lehetővé teszi, hogy a komponens különböző oldalakon eltérő műveleti gombokkal legyen kiegészíthető.
 - A komponens a megjelenítésért felel, a foglaláshoz kapcsolódó tényleges műveleteket a szülő komponensnek kell kezelnie.
+
+### [RepairForm.vue](../fullstack/frontend/src/components/repairs/RepairForm.vue)
+
+A `RepairForm` az adminisztrációs felületen használt űrlapkomponens, amely új javítási munka létrehozására és dolgozóhoz rendelésére, illetve meglévő javítás szerkesztésére szolgál.
+
+**Használat:**
+
+```vue
+<RepairForm
+    :repair="editingRepair"
+    :appointments="appointmentList"
+    :employees="employeeList"
+    :loading="saving"
+    :error="saveError"
+    @submit="saveRepair"
+    @cancel="closeDialog"
+/>
+```
+
+**A listák elemeinek felépítése:**
+
+`appointments` tömb egy eleme:
+
+```js
+{ id: 12, label: '#1012 – ABC-123 (Nov. 16. 09:00)' }
+```
+
+`employees` tömb egy eleme:
+
+```js
+{ id: 4, name: 'Kovács László', specialization: 'Futómű és fék' }
+```
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `repair` | `object` vagy `null` | Szerkesztéskor a meglévő javítás objektuma (`{ id, appointmentId, employeeId, description, status }`); `null` esetén létrehozás mód aktív. Alapértelmezett értéke `null`. |
+| `appointments` | `array` | A választható foglalások listája (`{ id, label }`). Alapértelmezett értéke üres tömb. |
+| `employees` | `array` | A választható dolgozók listája (`{ id, name, specialization? }`). Alapértelmezett értéke üres tömb. |
+| `loading` | `boolean` | Mentés közben letiltja a küldés gombot (`Mentés…`). Alapértelmezett értéke `false`. |
+| `error` | `string` | Az űrlap tetején megjelenő hibaüzenet (`role="alert"`). Alapértelmezett értéke üres szöveg. |
+
+**Események:**
+
+| Esemény | Adat | Leírás |
+|---|---|---|
+| `submit` | `{ id, appointmentId, employeeId, description, status }` | Sikeres validáció után továbbítja a javítás adatait. |
+| `cancel` | – | A „Mégse” gombra kattintáskor aktiválódik. |
+
+**Működés:**
+
+- Létrehozás módban a foglalás, a felelős dolgozó és a feladatok leírása (`TextAreaField`) adható meg; az alapértelmezett állapot `pending`.
+- Szerkesztés módban (`repair` megadva) a foglalás választómező le van tiltva, és megjelenik az `Állapot` (`SelectField`) mező is, amelynek opcióit a `@utils/statuses.mjs` `statusCodes` objektuma biztosítja.
+- A dolgozók listájában a `specialization` mező megadása esetén a felirat `Név – Szakterület` formában jelenik meg.
+
+**Fontos tudnivalók:**
+
+- A validációt a `@utils/validators.mjs` `repairSchema` sémája végzi (`appointmentId` és `employeeId` kötelező, a `description` legalább 5 karakter).
+- Hibás beküldéskor a fókusz automatikusan az első hibás mezőre ugrik.
+- A mezők kezdeti értékei a komponens létrejöttekor töltődnek be a `repair` propból; másik javítás szerkesztésekor használd `FormDialog`-ban vagy egyedi `:key` attribútummal.
 
 ## Dolgozói javításkezelő komponensek
 
