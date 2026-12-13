@@ -1820,3 +1820,183 @@ A függvényt az `AuthGuard` is használja, amikor egy bejelentkezett felhaszná
 - A kijelentkezés szerverhiba esetén is törli a kliensoldali munkamenetet.
 - A `remember` paraméter jelenleg nem kerül továbbításra a backend felé.
 - Az `errorMessage()` egységes hibaüzeneteket biztosít az autentikációs műveletekhez.
+
+## Segédmodulok (`utils`)
+
+### [format.mjs](../fullstack/frontend/src/utils/format.mjs)
+
+A `format.mjs` a felületen megjelenő pénzösszegek, időtartamok, dátumok és kapcsolódó azonosítók formázására szolgáló, Vue-től független segédfüggvényeket tartalmazza.
+
+| Függvény | Bemenet | Visszatérési érték / működés |
+|---|---|---|
+| `formatPrice(value)` | Szám vagy számmá alakítható érték | Magyar ezres tagolással formázott összeg, ` Ft` utótaggal. `null`, `undefined` vagy üres szöveg esetén üres szöveg. |
+| `formatDuration(minutes)` | Percben megadott szám | `45 perc`, `1 óra`, `1 óra 30 perc` formátum. Nulla vagy hiányzó érték esetén üres szöveg. |
+| `toDate(value)` | Dátum vagy dátumot reprezentáló szöveg | `Date` objektum. A `YYYY-MM-DD` formátumot helyi éjfélként értelmezi; hibás/üres értéknél a kód nem végez külön validációt. |
+| `formatShortDate(value)` | Dátum | Rövid hónapnév és nap, például `Nov. 12.` |
+| `formatTime(value)` | Dátum/idő | `HH:mm` formátum. |
+| `formatDateTime(value)` | Dátum/idő | Rövid dátum és idő, például `Nov. 12. 09:00`. |
+| `formatWeekdayTime(value)` | Dátum/idő | Hét napja és idő, például `Szerda, 09:00`. |
+| `formatLongDate(value)` | Dátum | Magyar helyi dátumformátum évvel, például `2026. nov. 12.` |
+| `toDateKey(date)` | `Date` objektum | Helyi dátum `YYYY-MM-DD` formában. |
+| `vehicleName(vehicle)` | Gépjárműobjektum vagy `null` | A gyártó és modell összefűzött neve. |
+| `repairCode(id)` | Javításazonosító | `#` előtagú, 1000-rel növelt megjelenítési kód, például `id = 42` esetén `#1042`. |
+
+A dátumkezelő függvények helyi időt használnak; a modul nem végez időzóna-konverziót. A szerverről érkező dátum-idő szövegeket a projekt által használt formátumban kell átadni.
+
+### [http.mjs](../fullstack/frontend/src/utils/http.mjs)
+
+A `http.mjs` egy központi Axios-példányt exportál `api` néven. A frontend API-kommunikációját ezen keresztül kell végezni, így az alap URL és a közös HTTP-fejlécek egy helyen állíthatók be.
+
+```js
+import { api } from '@utils/http.mjs'
+
+const { data } = await api.get('vehicles')
+```
+
+Az Axios `baseURL` értéke a `VITE_BACKEND_URL` környezeti változó. Az alapértelmezett fejlécek:
+
+- `Accept: application/json`
+- `Content-Type: application/json`
+
+A bejelentkezéshez szükséges `Authorization: Bearer ...` fejlécet nem ez a modul, hanem az `AuthStore.applyToken()` kezeli.
+
+### [notification.mjs](../fullstack/frontend/src/utils/notification.mjs)
+
+A `notification.mjs` egy egyszerű, globális, reaktív értesítési rendszert biztosít.
+
+**Exportok:**
+
+| Export | Típus | Leírás |
+|---|---|---|
+| `notifs` | reaktív tömb | A megjelenítésre váró értesítéseket tárolja. Egy elem alakja `{ id, type, message }`. |
+| `dismiss(id)` | függvény | Eltávolítja a megadott azonosítójú értesítést. |
+| `toast.success(message, timeout)` | függvény | Sikeres művelethez tartozó értesítést hoz létre. Alapértelmezett időtartama 4000 ms. |
+| `toast.error(message, timeout)` | függvény | Hibaüzenetet jelenít meg. Alapértelmezett időtartama 6000 ms. |
+| `toast.info(message, timeout)` | függvény | Információs értesítést jelenít meg. Alapértelmezett időtartama 4000 ms. |
+
+A `timeout` ezredmásodpercben értendő. Pozitív értéknél az értesítés automatikusan eltűnik; nulla vagy negatív értéknél csak manuális bezárással távolítható el.
+
+A megjelenítésért a globálisan elhelyezett `NotificationHost.vue` komponens felel.
+
+### [requests.mjs](../fullstack/frontend/src/utils/requests.mjs)
+
+A `requests.mjs` az Axios `api` példányára épülő, egységes API-kérés segédfüggvényeket biztosít. A tipikus HTTP-műveletek rövidebb függvényneveken keresztül érhetők el.
+
+| Függvény | Paraméterek | Leírás |
+|---|---|---|
+| `request(method, url, payload, options)` | HTTP-metódus, URL, kérésadat, opciók | Általános kérés. Az `options` tartalmazhat `silent` és `params` mezőt. |
+| `get(url, params, options)` | URL, query paraméterek, opciók | GET kérés. |
+| `post(url, payload, options)` | URL, kérésadat, opciók | POST kérés. |
+| `put(url, payload, options)` | URL, kérésadat, opciók | PUT kérés. |
+| `patch(url, payload, options)` | URL, kérésadat, opciók | PATCH kérés. |
+| `del(url, options)` | URL, opciók | DELETE kérés. |
+| `fieldErrors(error)` | Axios-hibaobjektum | A Laravel validációs hibáit `{ mező: elsőHibaüzenet }` objektummá alakítja. |
+
+**A `request()` visszatérési értéke:**
+
+- Sikeres kérésnél a backend válaszának `data` mezőjét adja vissza.
+- Üres, `null` vagy `undefined` válaszadat esetén `true` értéket ad vissza, hogy a sikeres, tartalom nélküli válasz is megkülönböztethető legyen a hibától.
+- Hiba esetén `null` értéket ad vissza, és – ha a `silent` opció nincs bekapcsolva – `toast.error()` értesítést jelenít meg.
+
+Példa:
+
+```js
+const response = await get('vehicles', { page: 1 })
+if (response === null) return // kérési hiba
+
+const vehicles = response.data ?? []
+```
+
+Fontos: a `request()` a hibákat kezeli, nem dobja tovább. Emiatt a hívó kódnak a `null` visszatérési értéket kell ellenőriznie. A `fieldErrors()` külön használható, ha a komponens mezőnként szeretné megjeleníteni a backend validációs hibáit.
+
+### [resolveColor.mjs](../fullstack/frontend/src/utils/resolveColor.mjs)
+
+A `resolveColor()` egy színértékből CSS-kompatibilis értéket készít, elsősorban az `ActionButton` és a `StatusBadge` dinamikus stílusainak kezelésére.
+
+```js
+resolveColor('danger')          // var(--danger)
+resolveColor('#b42318')         // #b42318
+resolveColor('rgb(1, 2, 3)')     // rgb(1, 2, 3)
+resolveColor('', 'text-muted')  // var(--text-muted)
+```
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `value` | `string` vagy más érték | Az elsődleges színérték. |
+| `fallback` | `string` | Opcionális tartalékérték, ha az elsődleges üres vagy hiányzik. Alapértelmezése üres szöveg. |
+
+A `#` kezdetű színeket, a támogatott CSS-színfüggvényeket (`rgb()`, `hsl()`, `color()` stb.), valamint a `transparent`, `currentcolor`, `inherit` és `var(...)` értékeket változtatás nélkül adja vissza. Egyéb szöveget CSS-változóként értelmez: például `danger` → `var(--danger)`. Ha sem az érték, sem a fallback nem használható, `undefined` a visszatérési érték.
+
+### [slots.mjs](../fullstack/frontend/src/utils/slots.mjs)
+
+A `slots.mjs` a dátumnaptár és a foglalható időpontok előállításához szükséges segédfüggvényeket tartalmazza. Az `AppointmentSlotPicker.vue` használja.
+
+| Függvény | Bemenet | Leírás |
+|---|---|---|
+| `toDateKey(date)` | `Date` | Helyi dátum `YYYY-MM-DD` formában. |
+| `toSlotValue(dateKey, time)` | Dátumkulcs és `HH:mm` idő | Foglalási érték: `YYYY-MM-DDTHH:mm`. |
+| `parseDateKey(key)` | `YYYY-MM-DD` | A dátumkulcsot helyi `Date` objektummá alakítja. |
+| `buildMonthGrid(year, month)` | Év és nullaalapú hónap | Hétfővel kezdődő, 6 × 7 napos naptárrácsot készít. Minden elem tartalmazza a `key`, `day`, `inMonth` és `weekday` mezőket. |
+| `buildSlots(options)` | Nyitás, zárás, idősávhossz, szünet | A nyitvatartásba illeszkedő `HH:mm` idősávokat állít elő, a szünettel átfedő idősávokat kihagyva. |
+
+A `buildSlots()` opciói:
+
+| Paraméter | Típus | Alapértelmezett érték | Leírás |
+|---|---|---|---|
+| `open` | `string` | `08:00` | Nyitvatartás kezdete. |
+| `close` | `string` | `17:00` | Nyitvatartás vége. Az idősávnak teljes egészében zárás előtt kell befejeződnie. |
+| `slotMinutes` | `number` | `30` | Egy idősáv hossza percben. |
+| `breakStart` | `string` | üres szöveg | Szünet kezdete. |
+| `breakEnd` | `string` | üres szöveg | Szünet vége. |
+
+A hónap számozása JavaScript-konvenció szerint nullaalapú (`0` = január, `11` = december). A függvények helyi idővel számolnak, időzóna-konverziót nem végeznek.
+
+### [statuses.mjs](../fullstack/frontend/src/utils/statuses.mjs)
+
+A `statuses.mjs` a foglalási és javítási állapotok központi konfigurációját biztosítja.
+
+**`statusCodes` állapotai:**
+
+| Kód | Megjelenített név | Színtokenek |
+|---|---|---|
+| `pending` | Függőben | `warn`, `warn-soft` |
+| `approved` | Jóváhagyva | `info`, `info-soft` |
+| `progress` | Folyamatban | `accent`, `accent-soft` |
+| `done` | Elkészült | `ok`, `ok-soft` |
+| `rejected` | Elutasítva | `danger`, `danger-soft` |
+| `cancelled` | Lemondva | `danger`, `danger-soft` |
+
+**Exportok:**
+
+- `statusCodes`: a kódhoz tartozó név- és színbeállításokat tartalmazó objektum.
+- `statusSteps`: a normál javítási folyamat sorrendje: `pending`, `approved`, `progress`, `done`.
+- `statusOf(code)`: visszaadja a kódhoz tartozó állapotobjektumot. Ismeretlen kódnál `{ name: code }`, hiányzó kódnál `{ name: '–' }` értéket ad vissza.
+
+A `StatusBadge`, `CurrentRepair` és `RepairForm` komponensek ugyanazt a központi állapotkonfigurációt használják. Új állapot hozzáadásakor a megjelenítési kódot és – ha része a normál folyamatnak – a `statusSteps` tömböt is ellenőrizni kell.
+
+### [workerRepairs.mjs](../fullstack/frontend/src/utils/workerRepairs.mjs)
+
+A `workerRepairs.mjs` a dolgozói javításnézethez tartozó kompozíciós függvényt (`useWorkerRepairs`) exportálja. A javítások lekérésének és állapotuk mentésének reaktív állapotát fogja össze.
+
+**Használat:**
+
+```js
+import { useWorkerRepairs } from '@utils/workerRepairs.mjs'
+
+const { repairs, loading, saving, load, save } = useWorkerRepairs()
+
+await load()
+await save({ id: 12, status: 'progress', note: 'A javítás megkezdődött.' })
+```
+
+**Visszatérési értékek:**
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `repairs` | `Ref<array>` | A betöltött javítások listája. |
+| `loading` | `Ref<boolean>` | Kezdetben `true`; a `load()` befejezésekor `false`. |
+| `saving` | `Ref<boolean>` | Jelzi, hogy folyamatban van-e a mentés. |
+| `load()` | `Promise<void>` | Lekéri a `worker/repairs` végpont adatait. |
+| `save({ id, status, note })` | `Promise<object|null>` | PATCH kérést küld a `worker/repairs/{id}` végpontra, majd siker esetén frissíti a listában szereplő elemet. |
+
+A modul a `requests.mjs` `get()` és `patch()` függvényeit használja. Sikeres mentés esetén `toast.success('A javítás mentve.')` értesítést jelenít meg. Hibakezelésnél a `requests.mjs` viselkedése érvényesül.
