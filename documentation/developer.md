@@ -327,6 +327,78 @@ Az alapértelmezett slot átad egy `close` függvényt (`v-slot="{ close }"`), a
 - A belső tartalom `v-if="open"` feltétel alatt jelenik meg, tehát minden megnyitáskor újonnan jön létre, bezáráskor pedig megszűnik. Emiatt a benne lévő űrlapok mindig tiszta állapottal indulnak, nem marad bennük előző szerkesztés adata.
 - Az ablak maximális szélessége `32rem`, nagyobb tartalom esetén belső függőleges görgetést kap.
 
+### [DataTable.vue](../fullstack/frontend/src/components/reusable/DataTable.vue)
+
+A `DataTable` általános táblázatkomponens, elsősorban adminisztrációs listákhoz (foglalások, javítások, felhasználók). Kisebb kijelzőn vízszintesen görgethető.
+
+**Használat:**
+
+```vue
+<DataTable
+    :columns="columns"
+    :rows="appointments"
+    :selected-key="selectedId"
+    clickable
+    caption="Foglalások listája"
+    @row-click="openDetails"
+>
+    <template #cell-status="{ value }">
+        <StatusBadge :status="statusOf(value)" />
+    </template>
+    <template #cell-actions="{ row }">
+        <button @click.stop="remove(row.id)">Töröl</button>
+    </template>
+</DataTable>
+```
+
+**Az oszlopdefiníció (`columns`) felépítése:**
+
+```js
+[
+    { key: 'plate', label: 'Rendszám' },
+    { key: 'price', label: 'Összeg', align: 'right', class: 'font-semibold' },
+    { key: 'status', label: 'Állapot' }
+]
+```
+
+| Mező | Leírás |
+|---|---|
+| `key` | Kötelező (`string`). A sorobjektum mezőneve, és egyben a cella slot neve (`cell-<key>`). |
+| `label` | Kötelező (`string`). A táblázat fejlécében megjelenő felirat. |
+| `align` | Opcionális igazítás: `left` (alapértelmezett), `center` vagy `right`. |
+| `class` | Opcionális plusz CSS-osztály(ok) az adott oszlop `<td>` celláihoz. |
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `columns` | `array` | Kötelező. A megjelenítendő oszlopok definíciói. |
+| `rows` | `array` | A sorokat tartalmazó tömb. Alapértelmezett értéke üres tömb. |
+| `rowKey` | `string` | A sor egyedi azonosítóját tároló mező neve. Alapértelmezett értéke `id`. |
+| `selectedKey` | `string` vagy `number` | A kijelölt sor kulcsértéke; az egyező sor kiemelt hátteret kap. Alapértelmezett értéke `null`. |
+| `clickable` | `boolean` | Bekapcsolásakor a sorok kattinthatók és billentyűzettel is választhatók. Alapértelmezett értéke `false`. |
+| `caption` | `string` | Képernyőolvasóknak szóló, vizuálisan rejtett táblázatfelirat (`sr-only`). |
+| `emptyText` | `string` | Üres `rows` esetén megjelenő szöveg. Alapértelmezett értéke `Nincs megjeleníthető adat.`. |
+
+**Események:**
+
+| Esemény | Adat | Leírás |
+|---|---|---|
+| `row-click` | `row` objektum | Kattintható (`clickable`) sorra kattintáskor, illetve `Enter` vagy `Space` lenyomásakor aktiválódik. |
+
+**Slotok:**
+
+| Slot | Átadott adatok | Leírás |
+|---|---|---|
+| `cell-<key>` | `{ row, value }` | Egyedi cellamegjelenítés az adott `key`-ű oszlophoz. Hiányában a `row[column.key]` érték jelenik meg. |
+| `empty` | – | Az `emptyText` helyett megjelenő tartalom üres lista esetén. |
+| `footer` | – | A táblázat alatti sáv (pl. lapozó vagy összesítő). Csak akkor renderelődik ki, ha van tartalma. |
+
+**Fontos tudnivalók:**
+
+- Ha `clickable` módban egy cellán belül saját műveleti gomb is szerepel, a gombra tegyél `@click.stop` módosítót, különben a sor `row-click` eseménye is lefut.
+- Billentyűzetes sorválasztásnál (`Space`) a komponens megakadályozza az oldal görgetését (`preventDefault`).
+
 ### [FormField.vue](../fullstack/frontend/src/components/reusable/FormField.vue)
 
 Újrafelhasználható űrlapmező-komponens, amely egységes megjelenést biztosít a címkével, beviteli mezővel, súgóval és hibaüzenettel együtt.
