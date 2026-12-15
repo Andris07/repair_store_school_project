@@ -2111,6 +2111,36 @@ A `statuses.mjs` a foglalási és javítási állapotok központi konfiguráció
 
 A `StatusBadge`, `CurrentRepair` és `RepairForm` komponensek ugyanazt a központi állapotkonfigurációt használják. Új állapot hozzáadásakor a megjelenítési kódot és – ha része a normál folyamatnak – a `statusSteps` tömböt is ellenőrizni kell.
 
+### [validators.mjs](../fullstack/frontend/src/utils/validators.mjs)
+
+Vue-től független, egyszerű JavaScript validációs segédfüggvényeket tartalmaz. A validációs logika így külön is tesztelhető és más komponensekben is újrafelhasználható.
+
+**Szabályok felépítése:**
+
+Minden validációs szabály egy függvény, amely megkapja az ellenőrizendő értéket és az űrlap összes aktuális értékét:
+
+```js
+(value, allFormValues) => true | 'Hibaüzenet'
+```
+
+- `true`: az érték megfelel a szabálynak.
+- Szöveg: a megjelenítendő hibaüzenet.
+
+**A `validate(values, schema)` függvény:**
+
+Az űrlap értékeit a megadott sémával ellenőrzi, majd hibaobjektumot ad vissza.
+
+```js
+{
+  email: 'Érvénytelen e-mail-cím.',
+  password: 'A jelszó túl rövid.'
+}
+```
+
+Ha nincs hiba, üres objektumot (`{}`) ad vissza.
+
+A szabályok felépítése kompatibilis lehet például a `vee-validate` validációs szabályaival is.
+
 ### [workerRepairs.mjs](../fullstack/frontend/src/utils/workerRepairs.mjs)
 
 A `workerRepairs.mjs` a dolgozói javításnézethez tartozó kompozíciós függvényt (`useWorkerRepairs`) exportálja. A javítások lekérésének és állapotuk mentésének reaktív állapotát fogja össze.
