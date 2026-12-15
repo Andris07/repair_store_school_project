@@ -327,6 +327,29 @@ Az alapértelmezett slot átad egy `close` függvényt (`v-slot="{ close }"`), a
 - A belső tartalom `v-if="open"` feltétel alatt jelenik meg, tehát minden megnyitáskor újonnan jön létre, bezáráskor pedig megszűnik. Emiatt a benne lévő űrlapok mindig tiszta állapottal indulnak, nem marad bennük előző szerkesztés adata.
 - Az ablak maximális szélessége `32rem`, nagyobb tartalom esetén belső függőleges görgetést kap.
 
+### [FormField.vue](../fullstack/frontend/src/components/reusable/FormField.vue)
+
+Újrafelhasználható űrlapmező-komponens, amely egységes megjelenést biztosít a címkével, beviteli mezővel, súgóval és hibaüzenettel együtt.
+
+**Főbb funkciók:**
+- Címke és beviteli mező összekapcsolása.
+- Súgó- és hibaüzenetek megjelenítése.
+- Jelszó típusú mezőknél a jelszó láthatóságának kapcsolása.
+- Akadálymentesség: a címke, súgó és hibaüzenet egyedi azonosítókkal kapcsolódik a mezőhöz a `useId` segítségével.
+
+**Használat:**
+```vue
+<FormField
+  v-model="email"
+  label="E-mail-cím"
+  type="email"
+  placeholder="pelda@email.com"
+  :error="errors.email"
+/>
+```
+
+A validációt nem maga a komponens végzi. A hibaüzenetet a szülőkomponens adja át.
+
 ### [TextAreaField.vue](../fullstack/frontend/src/components/reusable/TextAreaField.vue)
 
 A `TextAreaField` egy újrafelhasználható Vue komponens, amely címkézett, többsoros szövegmezőt biztosít. Kinézete megegyezik a `FormField` komponenséval, ezért hosszabb szövegek (pl. megjegyzés, leírás) bekéréséhez az űrlapon belül egységes megjelenéssel használható.
