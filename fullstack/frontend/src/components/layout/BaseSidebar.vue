@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@components/ui/sheet'
 import { Menu } from '@lucide/vue'
 import SidebarContent from '@components/layout/SidebarContent.vue'
+import AppLogo from '@components/reusable/AppLogo.vue'
 
 defineProps({
   role:
@@ -20,13 +21,12 @@ defineProps({
 const emit = defineEmits([`logout`])
 
 const mobileOpen = ref(false)
-const title = import.meta.env.VITE_APP_NAME
 </script>
 
 <template>
   <!-- Mobil: felső sáv + kihúzható menü -->
   <header class="flex items-center justify-between border-b border-border bg-surface p-3 lg:hidden">
-    <span class="text-lg font-semibold">{{ title }}</span>
+    <AppLogo />
     <Sheet v-model:open="mobileOpen">
       <SheetTrigger asChild>
         <button
