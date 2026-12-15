@@ -280,6 +280,53 @@ Mentés közbeni állapottal:
 - Visszafordíthatatlan műveleteknél (törlés, lemondás) használd a `danger` paramétert, és a `confirmText` legyen konkrét (pl. „Töröl”).
 - Egy oldalon több `ConfirmDialog` is használható, külön `v-model:open` változókkal.
 
+### [FormDialog.vue](../fullstack/frontend/src/components/reusable/FormDialog.vue)
+
+A `FormDialog` egy modális párbeszédablak űrlapok (pl. `ServiceForm`, `VehicleForm`, `RepairForm`, `UserForm`) megjelenítésére. Ugyanúgy natív HTML `<dialog>` elemre épül, mint a `ConfirmDialog`, így a fókuszkezelést és az `Esc` billentyűt a böngésző kezeli.
+
+Az ablak nyitott állapotát a `v-model:open` szabályozza.
+
+**Használat:**
+
+```vue
+<FormDialog
+    v-model:open="dialogOpen"
+    title="Új gépjármű"
+    description="Add meg a jármű alapadatait."
+>
+    <template #default="{ close }">
+        <VehicleForm
+            :loading="saving"
+            :error="saveError"
+            @submit="saveVehicle"
+            @cancel="close"
+        />
+    </template>
+</FormDialog>
+```
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `title` | `string` | Kötelező. A párbeszédablak címe. |
+| `description` | `string` | Opcionális rövid leírás a cím alatt. |
+
+**Események:**
+
+| Esemény | Leírás |
+|---|---|
+| `close` | Bezáráskor aktiválódik (bezárás gomb, `Esc`, háttérkattintás vagy a slot `close` függvényének hívása esetén). Ha a szülő maga állítja az `open` értékét `false`-ra, nem keletkezik `close` esemény. |
+
+**Slot:**
+
+Az alapértelmezett slot átad egy `close` függvényt (`v-slot="{ close }"`), amellyel a belső űrlap közvetlenül bezárhatja az ablakot (például `@cancel="close"`).
+
+**Fontos tudnivalók:**
+
+- A belső tartalom `v-if="open"` feltétel alatt jelenik meg, tehát minden megnyitáskor újonnan jön létre, bezáráskor pedig megszűnik. Emiatt a benne lévő űrlapok mindig tiszta állapottal indulnak, nem marad bennük előző szerkesztés adata.
+- Az ablak maximális szélessége `32rem`, nagyobb tartalom esetén belső függőleges görgetést kap.
+
 ## Szolgáltatás-kezelő komponensek
 
 ### [ServiceCard.vue](../fullstack/frontend/src/components/services/ServiceCard.vue)
