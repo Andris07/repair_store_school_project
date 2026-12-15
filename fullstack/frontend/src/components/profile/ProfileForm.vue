@@ -46,7 +46,7 @@ const visibleError = (field) => (touched[field] || submitted.value ? (errors.val
 
 const dirty = computed(() =>
 {
-  values.name !== (props.user.name ?? ``) || values.email !== (props.user.email ?? ``) || values.phone !== (props.user.phone ?? ``)
+  return values.name !== (props.user.name ?? ``) || values.email !== (props.user.email ?? ``) || values.phone !== (props.user.phone ?? ``)
 });
 
 async function onSubmit()
