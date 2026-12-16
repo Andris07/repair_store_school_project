@@ -399,6 +399,44 @@ A `DataTable` általános táblázatkomponens, elsősorban adminisztrációs lis
 - Ha `clickable` módban egy cellán belül saját műveleti gomb is szerepel, a gombra tegyél `@click.stop` módosítót, különben a sor `row-click` eseménye is lefut.
 - Billentyűzetes sorválasztásnál (`Space`) a komponens megakadályozza az oldal görgetését (`preventDefault`).
 
+### [FilterTabs.vue](../fullstack/frontend/src/components/reusable/FilterTabs.vue)
+
+A `FilterTabs` gombcsoportként működő szűrőfüleket jelenít meg táblázatok és listák felett (pl. állapot szerinti szűréshez). Az aktív fül kulcsát `v-model`-lel tartja szinkronban.
+
+**Használat:**
+
+```vue
+<FilterTabs
+    v-model="selectedStatus"
+    label="Foglalások szűrése állapot szerint"
+    :options="[
+        { key: null, label: 'Összes', count: 14 },
+        { key: 'pending', label: 'Függőben', count: 3 },
+        { key: 'approved', label: 'Jóváhagyva', count: 5 }
+    ]"
+/>
+```
+
+**Az `options` elemek felépítése:**
+
+| Mező | Leírás |
+|---|---|
+| `key` | Kötelező mező (`string`, `number` vagy `null`). Ez az érték kerül a `v-model`-be kiválasztáskor. |
+| `label` | Kötelező (`string`). A gombon megjelenő felirat. |
+| `count` | Opcionális darabszám a felirat mellett. A `0` érték is megjelenik, csak `undefined` esetén marad rejtve. |
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `options` | `array` | Kötelező. A szűrőgombok listája. |
+| `label` | `string` | A gombcsoport akadálymentességi neve (`aria-label`). Alapértelmezett értéke `Szűrés`. |
+
+**Fontos tudnivalók:**
+
+- A `v-model` alapértelmezett értéke `null`, ezért az „Összes” szűrőnél célszerű `key: null`-t használni.
+- A komponens `role="group"` és gombonként `aria-pressed` attribútumokat használ, nem tabpanelt.
+
 ### [FormField.vue](../fullstack/frontend/src/components/reusable/FormField.vue)
 
 Újrafelhasználható űrlapmező-komponens, amely egységes megjelenést biztosít a címkével, beviteli mezővel, súgóval és hibaüzenettel együtt.
