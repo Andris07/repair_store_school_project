@@ -553,6 +553,59 @@ A komponens a mező szöveges tartalmát (`string`) adja vissza. Kezdeti alapér
 - Az `optional` kizárólag vizuális jelzés, a mező kitöltését nem befolyásolja.
 - A `label` kötelező, így a mező mindig elérhető felirattal rendelkezik.
 
+### [SelectField.vue](../fullstack/frontend/src/components/reusable/SelectField.vue)
+
+A `SelectField` címkézett legördülő választómező (`<select>`), amely megjelenésében és hibakezelésében a `FormField` és `TextAreaField` komponensekhez illeszkedik. Többek között a `RepairForm` és a `UserForm` használja.
+
+**Használat:**
+
+```vue
+<SelectField
+    v-model="role"
+    label="Szerepkör"
+    :options="[
+        { value: 'customer', label: 'Ügyfél' },
+        { value: 'worker', label: 'Szerelő' },
+        { value: 'admin', label: 'Adminisztrátor' }
+    ]"
+    :error="errors.role"
+    @blur="touched.role = true"
+/>
+```
+
+**Az `options` elemek felépítése:**
+
+| Mező | Leírás |
+|---|---|
+| `value` | Az opció értéke (`string` vagy `number`). Ez kerül vissza a `v-model`-be. |
+| `label` | A listában megjelenő felirat. |
+| `disabled` | Opcionális `boolean`; `true` esetén az adott opció nem választható. |
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `label` | `string` | Kötelező. A mező fölött megjelenő címke. |
+| `options` | `array` | A választható elemek tömbje. Alapértelmezett értéke üres tömb. |
+| `placeholder` | `string` | A kezdeti üres opció felirata. Alapértelmezett értéke `Válassz…`. |
+| `name` | `string` | A `<select>` elem `name` attribútuma. |
+| `error` | `string` | Hibaüzenet; megadásakor a mező piros keretet kap. |
+| `hint` | `string` | Kiegészítő szöveg a mező alatt (csak akkor látszik, ha nincs `error`). |
+| `optional` | `boolean` | Bekapcsolásakor a címke mellett megjelenik az „opcionális” jelzés, és az üres placeholder opció is visszaválasztható marad. Alapértelmezett értéke `false`. |
+| `disabled` | `boolean` | Letiltja a teljes mezőt. Alapértelmezett értéke `false`. |
+
+**Események:**
+
+| Esemény | Leírás |
+|---|---|
+| `blur` | A mező elveszti a fókuszt. |
+
+**Fontos tudnivalók:**
+
+- Bár a natív `<select>` mindig szöveges értéket ad vissza, a komponens visszakeresi a kiválasztott elemet az `options` tömbben, így numerikus azonosítóknál számként adja vissza a `v-model` értékét (üres választásnál `null`-t).
+- Ha az `optional` értéke `false`, az üres placeholder opció le van tiltva, tehát miután a felhasználó választott, nem tudja visszaállítani üresre.
+- A címke, súgó és hibaüzenet egyedi `useId` azonosítókkal (`aria-invalid`, `aria-describedby`) kapcsolódik a mezőhöz.
+
 ## Szolgáltatás-kezelő komponensek
 
 ### [ServiceCard.vue](../fullstack/frontend/src/components/services/ServiceCard.vue)
