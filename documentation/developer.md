@@ -1974,6 +1974,60 @@ A függvényt az `AuthGuard` is használja, amikor egy bejelentkezett felhaszná
 - A `remember` paraméter jelenleg nem kerül továbbításra a backend felé.
 - Az `errorMessage()` egységes hibaüzeneteket biztosít az autentikációs műveletekhez.
 
+## Profilkezelő komponensek
+
+### [ProfileForm.vue](../fullstack/frontend/src/components/profile/ProfileForm.vue)
+
+A `ProfileForm` a bejelentkezett felhasználó személyes adatainak (név, e-mail-cím, telefonszám) szerkesztésére szolgáló űrlap. Külön „Visszaállítás” és „Mentés” gombot is tartalmaz.
+
+**Használat:**
+
+```vue
+<ProfileForm
+    :user="auth.user"
+    :loading="saving"
+    :error="saveError"
+    @submit="updateProfile"
+/>
+```
+
+**Mezők:**
+
+- Teljes név (`name`, kötelező, legalább 3 karakter)
+- E-mail-cím (`email`, kötelező, érvényes formátum)
+- Telefonszám (`phone`, opcionális, megadás esetén 7–15 számjegy)
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `user` | `object` | Kötelező. A felhasználó aktuális adatai (`{ name, email, phone? }`). |
+| `loading` | `boolean` | Mentés közben letiltja a „Mentés” gombot (`Mentés…`). Alapértelmezett értéke `false`. |
+| `error` | `string` | Az űrlap tetején megjelenő hibaüzenet (`role="alert"`). Alapértelmezett értéke üres szöveg. |
+
+**Események:**
+
+| Esemény | Adat | Leírás |
+|---|---|---|
+| `submit` | `{ name, email, phone }` | Sikeres validáció után továbbítja a normalizált adatokat. |
+
+**Kibocsátott adatok:**
+
+```js
+{
+    name: 'Kiss Péter',
+    email: 'peter@example.com',
+    phone: '+36 30 123 4567'
+}
+```
+
+**Fontos tudnivalók:**
+
+- A validációt a `@utils/validators.mjs` `profileSchema` sémája végzi; hibás beküldéskor a fókusz automatikusan az első hibás mezőre ugrik.
+- Beküldéskor az e-mail kisbetűssé alakul, a szóközök lekerülnek a szélekről, az üres telefonszám pedig `null` értékként megy tovább.
+- A komponens figyeli a `user` prop változását (`watch`), így sikeres mentés után a frissített felhasználói objektum átadásakor a mezők automatikusan frissülnek.
+- **Ismert hiba a jelenlegi kódban:** a `dirty` számított tulajdonság blokkjából hiányzik a `return` kulcsszó, emiatt a `dirty` mindig `undefined` értéket ad, és a „Visszaállítás” meg a „Mentés” gomb le van tiltva, amíg a `return` pótlásra nem kerül.
+
 ## Segédmodulok (`utils`)
 
 ### [format.mjs](../fullstack/frontend/src/utils/format.mjs)
