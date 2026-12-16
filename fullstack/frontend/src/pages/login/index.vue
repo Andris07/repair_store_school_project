@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AuthLayout from '@layouts/AuthLayout.vue';
 import AuthCard from '@components/auth/AuthCard.vue';
-import { login } from '@utils/auth.mjs';
+import { homeFor, login } from '@utils/auth.mjs';
 
 const route = useRoute();
 const router = useRouter();
@@ -20,9 +20,9 @@ async function handleLogin(credentials)
 
   try
   {
-    await login(credentials)
-    await router.push('/')
-    // TODO: default home pages for different account roles (customer / worker / admin)
+    const user = await login(credentials)
+    const redirect = typeof route.query.redirect === `string` ? route.query.redirect : null
+    await router.push(redirect && user.role === `customer` && !redirect.startsWith(`/admin`) && !redirect.startsWith(`/worker`) ? redirect : homeFor(user.role))
   }
   catch (e)
   {
@@ -36,7 +36,8 @@ async function handleLogin(credentials)
 
 function handleForgotPassword()
 {
-  // TODO: reset password
+  // email based password reset is not implemented and isn't needed for this project
+  error.value = `Új jelszóért fordulj a szerviz adminisztrátorához.`
 }
 </script>
 

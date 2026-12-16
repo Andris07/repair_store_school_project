@@ -1,7 +1,7 @@
 import { useAuthStore } from '@stores/AuthStore.js';
 import { homeFor } from '@utils/auth.mjs';
 
-const PUBLIC_ROUTES = [`login`, `register`, `not-found`];
+const PUBLIC_ROUTES = [`index`, `services`, `login`, `register`, `not-found`];
 
 const ROLE_PREFIXES =
 {
@@ -21,7 +21,9 @@ export function authGuard(to)
 
   if ([`login`, `register`].includes(String(to.name))) return homeFor(auth.role);
 
-  const required = Object.entries(ROLE_PREFIXES).find(([prefix]) => to.path === prefix || to.path.startsWith(prefix + `/`))?.[1];
+  // role: /admin and /worker prefix, or lap meta.role field (user pages)
+  const required = to.meta?.role
+    ?? Object.entries(ROLE_PREFIXES).find(([prefix]) => to.path === prefix || to.path.startsWith(prefix + `/`))?.[1];
   if (required && auth.role !== required) return homeFor(auth.role);
 
   return true;

@@ -64,5 +64,5 @@ export async function logout()
 
 export function homeFor(role)
 {
-  return { customer: `/`, admin: `/admin`, worker: `/worker/jobs` }[role] ?? `/`;
+  return { customer: `/dashboard`, admin: `/admin`, worker: `/worker/jobs` }[role] ?? `/`;
 }
