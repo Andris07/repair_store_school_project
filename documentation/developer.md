@@ -606,6 +606,26 @@ A `SelectField` címkézett legördülő választómező (`<select>`), amely meg
 - Ha az `optional` értéke `false`, az üres placeholder opció le van tiltva, tehát miután a felhasználó választott, nem tudja visszaállítani üresre.
 - A címke, súgó és hibaüzenet egyedi `useId` azonosítókkal (`aria-invalid`, `aria-describedby`) kapcsolódik a mezőhöz.
 
+### [NotificationHost.vue](../fullstack/frontend/src/components/reusable/NotificationHost.vue)
+
+A `NotificationHost` a globális toast értesítések megjelenítő konténere. A `notification.mjs` modulban tárolt `notifs` listát figyeli, és a képernyő jobb alsó sarkában (mobilon alul teljes szélességben) jeleníti meg az aktív üzeneteket.
+
+**Használat:**
+
+```vue
+<!-- App.vue -->
+<RouterView />
+<NotificationHost />
+```
+
+A komponens nem fogad propokat és nem bocsát ki eseményeket; az értesítéseket bárhonnan a `toast.success()`, `toast.error()` vagy `toast.info()` függvényekkel lehet kiváltani (lásd `notification.mjs`).
+
+**Fontos tudnivalók:**
+
+- Az alkalmazásban elég egyszer, gyökérszinten (`App.vue`) elhelyezni.
+- Az `error` típusú üzenetek `role="alert"`, a `success` és `info` üzenetek `role="status"` attribútumot kapnak.
+- Minden értesítés a jobb oldalán lévő `×` gombbal kézzel is bezárható (`dismiss`).
+
 ## Szolgáltatás-kezelő komponensek
 
 ### [ServiceCard.vue](../fullstack/frontend/src/components/services/ServiceCard.vue)
