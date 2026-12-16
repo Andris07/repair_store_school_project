@@ -437,6 +437,32 @@ A `FilterTabs` gombcsoportként működő szűrőfüleket jelenít meg tábláza
 - A `v-model` alapértelmezett értéke `null`, ezért az „Összes” szűrőnél célszerű `key: null`-t használni.
 - A komponens `role="group"` és gombonként `aria-pressed` attribútumokat használ, nem tabpanelt.
 
+### [SearchField.vue](../fullstack/frontend/src/components/reusable/SearchField.vue)
+
+A `SearchField` egységes keresőmező nagyító ikonnal és beépített törlőgombbal. A beírt szöveget `v-model`-lel adja vissza.
+
+**Használat:**
+
+```vue
+<SearchField
+    v-model="query"
+    label="Ügyfelek keresése"
+    placeholder="Név, e-mail vagy rendszám…"
+/>
+```
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `label` | `string` | Vizuálisan rejtett (`sr-only`) címke képernyőolvasókhoz. Alapértelmezett értéke `Keresés`. |
+| `placeholder` | `string` | A mező helyőrző szövege. Alapértelmezett értéke `Keresés…`. |
+
+**Fontos tudnivalók:**
+
+- A törlő (`X`) gomb csak akkor jelenik meg, ha a mező nem üres, és kattintásra üres szövegre (`''`) állítja a `v-model`-t. A böngésző saját WebKit törlőgombja ki van kapcsolva.
+- A komponens nem végez késleltetést (debounce) és nem szűr adatokat; a szűrést vagy API-kérést a szülő komponens kezeli.
+
 ### [FormField.vue](../fullstack/frontend/src/components/reusable/FormField.vue)
 
 Újrafelhasználható űrlapmező-komponens, amely egységes megjelenést biztosít a címkével, beviteli mezővel, súgóval és hibaüzenettel együtt.
