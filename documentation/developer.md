@@ -606,6 +606,41 @@ A `SelectField` címkézett legördülő választómező (`<select>`), amely meg
 - Ha az `optional` értéke `false`, az üres placeholder opció le van tiltva, tehát miután a felhasználó választott, nem tudja visszaállítani üresre.
 - A címke, súgó és hibaüzenet egyedi `useId` azonosítókkal (`aria-invalid`, `aria-describedby`) kapcsolódik a mezőhöz.
 
+### [SectionCard.vue](../fullstack/frontend/src/components/reusable/SectionCard.vue)
+
+A `SectionCard` keretezett szekciókártya (`<section>`) fejléccel és opcionális továbbmutató linkkel vagy egyedi fejléc-művelettel. Főként áttekintő oldalakon és dashboardokon használható tartalmi blokkok elválasztására.
+
+**Használat:**
+
+```vue
+<SectionCard
+    title="Közelgő foglalások"
+    link-label="Összes megtekintése"
+    link-to="/appointments"
+>
+    <p>A foglalások listája…</p>
+</SectionCard>
+```
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `title` | `string` | Kötelező. A kártya fejlécében megjelenő cím (`<h2>`), egyben a `<section>` `aria-label` értéke. |
+| `linkLabel` | `string` | A fejléc jobb oldalán megjelenő `RouterLink` szövege. |
+| `linkTo` | `string` vagy `object` | A `RouterLink` célútvonala (útvonal szövegként vagy Vue Router location objektumként). |
+
+**Slotok:**
+
+| Slot | Leírás |
+|---|---|
+| `default` | A kártya fő tartalma. |
+| `header-action` | A fejléc jobb oldalán megjelenő egyedi elem. Ha kitöltöd, felülírja a `linkTo` / `linkLabel` alapján generált linket. |
+
+**Fontos tudnivalók:**
+
+- A beépített fejléc-link csak akkor jelenik meg, ha mind a `linkTo`, mind a `linkLabel` meg van adva.
+
 ### [AppLogo.vue](../fullstack/frontend/src/components/reusable/AppLogo.vue)
 
 Az `AppLogo` kattintható márkalogó (`RouterLink`), amely egy kiemelt négyzetben megjeleníti az alkalmazás nevének kezdőbetűjét, mellette pedig magát a nevet. A `PublicHeader` és a `PublicFooter` is ezt használja.
