@@ -1,7 +1,7 @@
 <script setup>
 import { formatPrice } from '@utils/format.mjs';
 
-ódefineProps(
+defineProps(
 {
   service: { type: Object, required: true },
   to: { type: [String, Object], default: `/booking` }
