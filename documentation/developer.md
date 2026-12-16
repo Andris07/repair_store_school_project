@@ -606,6 +606,34 @@ A `SelectField` címkézett legördülő választómező (`<select>`), amely meg
 - Ha az `optional` értéke `false`, az üres placeholder opció le van tiltva, tehát miután a felhasználó választott, nem tudja visszaállítani üresre.
 - A címke, súgó és hibaüzenet egyedi `useId` azonosítókkal (`aria-invalid`, `aria-describedby`) kapcsolódik a mezőhöz.
 
+### [PageHeader.vue](../fullstack/frontend/src/components/reusable/PageHeader.vue)
+
+A `PageHeader` a belső oldalak tetején megjelenő egységes fejléc: főcímmel (`<h1>`), opcionális alcímmel és jobb oldali műveleti gombsorral.
+
+**Használat:**
+
+```vue
+<PageHeader
+    title="Szolgáltatások"
+    subtitle="A szervizben elérhető munkák és árak kezelése."
+>
+    <template #actions>
+        <button @click="openCreate">Új szolgáltatás</button>
+    </template>
+</PageHeader>
+```
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `title` | `string` | Kötelező. Az oldal főcíme. |
+| `subtitle` | `string` | Opcionális alcím a főcím alatt. |
+
+**Slot:**
+
+Az `actions` slotba helyezhetők az oldalhoz tartozó fő műveleti gombok. Ha nincs megadva, a gombsor konténere sem kerül a DOM-ba.
+
 ### [SectionCard.vue](../fullstack/frontend/src/components/reusable/SectionCard.vue)
 
 A `SectionCard` keretezett szekciókártya (`<section>`) fejléccel és opcionális továbbmutató linkkel vagy egyedi fejléc-művelettel. Főként áttekintő oldalakon és dashboardokon használható tartalmi blokkok elválasztására.
