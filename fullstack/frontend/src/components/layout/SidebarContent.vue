@@ -20,6 +20,9 @@ const emit = defineEmits([`navigate`, `logout`])
 
 const title = import.meta.env.VITE_APP_NAME
 const links = computed(() => navigation[props.role] ?? [])
+// /admin link is only active when the match is perfect, otherwise every admin page would be highlighted
+const activeFor = (link, prefixActive, exactActive) => links.value.some((other) => other !== link && other.to.startsWith(link.to + `/`)) ? exactActive : prefixActive
+
 const initial = computed(() => (title ?? `A`).trim().charAt(0).toUpperCase())
 </script>
 
@@ -40,18 +43,18 @@ const initial = computed(() => (title ?? `A`).trim().charAt(0).toUpperCase())
     </div>
 
     <nav class="mt-5 flex flex-col gap-1">
-      <RouterLink v-for="link of links" :key="link.to" v-slot="{ isActive, href, navigate }" :to="link.to" custom>
+      <RouterLink v-for="link of links" :key="link.to" v-slot="{ isActive: prefixActive, isExactActive, href, navigate }" :to="link.to" custom>
         <a
           :href
-          :aria-current="isActive ? `page` : undefined"
+          :aria-current="activeFor(link, prefixActive, isExactActive) ? `page` : undefined"
           :class="[
             'flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px] leading-5 font-semibold transition-colors',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-            isActive ? 'bg-accent-soft text-accent' : 'text-text hover:bg-surface-2'
+            activeFor(link, prefixActive, isExactActive) ? 'bg-accent-soft text-accent' : 'text-text hover:bg-surface-2'
           ]"
           @click="(event) => { navigate(event); emit(`navigate`) }"
         >
-          <component :is="link.icon" :class="['size-4 shrink-0', isActive ? 'text-accent' : 'text-text-muted']" />
+          <component :is="link.icon" :class="['size-4 shrink-0', activeFor(link, prefixActive, isExactActive) ? 'text-accent' : 'text-text-muted']" />
           <span class="truncate">{{ link.label }}</span>
         </a>
       </RouterLink>

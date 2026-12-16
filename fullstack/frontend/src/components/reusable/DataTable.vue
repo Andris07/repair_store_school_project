@@ -6,7 +6,7 @@ const props = defineProps({
     required: true,
     validator: (columns) => columns.every((c) => c && typeof c.key === `string` && typeof c.label === `string`)
   },
-  rows: { type: Array, default: [] },
+  rows: { type: Array, default: () => [] },
   rowKey: { type: String, default: `id` },
   selectedKey: { type: [String, Number], default: null },
   clickable: { type: Boolean, default: false },
@@ -34,7 +34,7 @@ function onRowKey(event, row)
 <template>
   <div data-slot="data-table" class="overflow-hidden rounded-xl border border-border bg-surface">
     <div class="overflow-x-auto">
-      <table class="w-full min-w-160 border-collapse text-sm leading-5">
+      <table class="w-full min-w-[40rem] border-collapse text-sm leading-5">
         <caption v-if="caption" class="sr-only">{{ caption }}</caption>
         <thead>
           <tr class="border-b border-border">
