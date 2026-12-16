@@ -606,6 +606,28 @@ A `SelectField` címkézett legördülő választómező (`<select>`), amely meg
 - Ha az `optional` értéke `false`, az üres placeholder opció le van tiltva, tehát miután a felhasználó választott, nem tudja visszaállítani üresre.
 - A címke, súgó és hibaüzenet egyedi `useId` azonosítókkal (`aria-invalid`, `aria-describedby`) kapcsolódik a mezőhöz.
 
+### [AppLogo.vue](../fullstack/frontend/src/components/reusable/AppLogo.vue)
+
+Az `AppLogo` kattintható márkalogó (`RouterLink`), amely egy kiemelt négyzetben megjeleníti az alkalmazás nevének kezdőbetűjét, mellette pedig magát a nevet. A `PublicHeader` és a `PublicFooter` is ezt használja.
+
+**Használat:**
+
+```vue
+<AppLogo />
+<AppLogo size="sm" to="/" />
+```
+
+**A komponens paraméterei:**
+
+| Paraméter | Típus | Leírás |
+|---|---|---|
+| `to` | `string` | A link célútvonala. Alapértelmezett értéke `/`. |
+| `size` | `string` | A logó mérete: `md` (alapértelmezett) vagy `sm` (kisebb változat, pl. láblécbe). |
+
+**Fontos tudnivalók:**
+
+- Az alkalmazás nevét a `VITE_APP_NAME` környezeti változóból veszi; ha nincs megadva, az `Autószerviz` felirat jelenik meg.
+
 ### [NotificationHost.vue](../fullstack/frontend/src/components/reusable/NotificationHost.vue)
 
 A `NotificationHost` a globális toast értesítések megjelenítő konténere. A `notification.mjs` modulban tárolt `notifs` listát figyeli, és a képernyő jobb alsó sarkában (mobilon alul teljes szélességben) jeleníti meg az aktív üzeneteket.
