@@ -1,39 +1,59 @@
 <?php
 
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\PlaceholderController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\Worker;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/ping', fn() => ['ok' => true, 'time' => (new DateTime())->format(DateTime::ATOM)]);
-
-// Authentication (frontend utils/auth.mjs will call these)
+// Public
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/logout', [AuthController::class, 'logout']);
+Route::get('/services', [ServiceController::class, 'index']);
+Route::get('/services/{service}', [ServiceController::class, 'show']);
 
-// Customer
-Route::get('/dashboard', PlaceholderController::class)->defaults('page', 'dashboard');
-Route::get('/vehicles', PlaceholderController::class)->defaults('page', 'vehicles');
-Route::get('/appointments', PlaceholderController::class)->defaults('page', 'appointments');
-Route::get('/services', PlaceholderController::class)->defaults('page', 'services');
-Route::get('/profile', PlaceholderController::class)->defaults('page', 'profile');
-Route::post('/booking', PlaceholderController::class)->defaults('page', 'booking');
+// Role specific
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/me', [AuthController::class, 'me']);
 
-// Admin
-Route::prefix('admin')->group(function ()
-{
-    Route::get('/dashboard', PlaceholderController::class)->defaults('page', 'admin.dashboard');
-    Route::get('/appointments', PlaceholderController::class)->defaults('page', 'admin.appointments');
-    Route::get('/repairs', PlaceholderController::class)->defaults('page', 'admin.repairs');
-    Route::get('/users', PlaceholderController::class)->defaults('page', 'admin.users');
-    Route::get('/services', PlaceholderController::class)->defaults('page', 'admin.services');
+    Route::get('/profile', [ProfileController::class, 'show']);
+    Route::put('/profile', [ProfileController::class, 'update']);
+    Route::put('/profile/password', [ProfileController::class, 'password']);
+
+    // Customer
+    Route::middleware('role:customer')->group(function () {
+        Route::get('/dashboard', DashboardController::class);
+        Route::apiResource('vehicles', VehicleController::class)->except('show');
+        Route::get('/slots', [AppointmentController::class, 'slots']);
+        Route::get('/appointments', [AppointmentController::class, 'index']);
+        Route::post('/appointments', [AppointmentController::class, 'store']);
+        Route::get('/appointments/{appointment}', [AppointmentController::class, 'show']);
+        Route::patch('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel']);
+    });
+
+    // Worker
+    Route::middleware('role:worker')->prefix('worker')->group(function () {
+        Route::get('/repairs', [Worker\RepairController::class, 'index']);
+        Route::get('/repairs/{repair}', [Worker\RepairController::class, 'show']);
+        Route::patch('/repairs/{repair}', [Worker\RepairController::class, 'update']);
+    });
+
+    // Admin
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/dashboard', Admin\DashboardController::class);
+
+        Route::get('/appointments', [Admin\AppointmentController::class, 'index']);
+        Route::get('/appointments/export', [Admin\AppointmentController::class, 'export']);
+        Route::patch('/appointments/{appointment}/approve', [Admin\AppointmentController::class, 'approve']);
+        Route::patch('/appointments/{appointment}/reject', [Admin\AppointmentController::class, 'reject']);
+
+        Route::apiResource('repairs', Admin\RepairController::class)->except('show');
+        Route::apiResource('users', Admin\UserController::class)->except('show');
+        Route::apiResource('services', Admin\ServiceController::class)->except('show');
+    });
 });
-
-// Worker
-Route::prefix('worker')->group(function ()
-{
-    Route::get('/jobs', PlaceholderController::class)->defaults('page', 'worker.jobs');
-    Route::get('/repairs', PlaceholderController::class)->defaults('page', 'worker.repairs');
-});
-
-?>
